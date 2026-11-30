@@ -28,6 +28,7 @@ When no structural change is possible, it says "only a rule is possible, because
 ## Rules
 
 - **Read the raw record, not a summary.** Export the session's dialogue with `scripts/sessions.ts dump` and read all of it. The agent's own closing report is what is under review, not evidence.
+- **The user's questions are the first hypothesis.** What the user asked when it went wrong ("what was the point of that?", "did you look it up?") is their account of the cause. Test it before the agent's own; the agent's first explanation at the time is a claim under review, like its closing report. The conclusion must answer each of those questions; one it cannot answer means the cause has not been found yet.
 - **Keep facts and judgments apart.** Every fact carries a timestamp or a file path; every judgment is labelled as one.
 - **Don't end by adding a rule.** Section 5 must contain a structural change (a script gate, a type or fixed layout, a generated file, removing the hazardous operation itself), or say outright "only a rule is possible, because ___". Follow the user's own view of what counts; some users rule out agent-tool hooks.
 - **Every conclusion needs a landing place.** Each item in section 5 names where it lands: a check script, the standing instructions every session loads (the root `AGENTS.md` or `CLAUDE.md`), a folder's or repository's own `AGENTS.md`, or "no landing place, because ___". Sum them up in one line in the report's frontmatter `landed:`; for what has not landed yet write "unverified" or "waiting on <user>".
