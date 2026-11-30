@@ -12,7 +12,7 @@ The rules file is a list; the first rule that matches, from the top, wins; patte
   [{"pattern": "agent/src/backtest/*", "group": "G1", "status": "to-read"},
    {"pattern": "frontend/*", "status": "skip", "reason": "frontend UI, not relevant to us"}]
 `;
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 type Row = Record<(typeof FIELDS)[number], string>;
@@ -116,14 +116,27 @@ function matcher(pattern: string) {
 }
 
 /** Default rules: binaries, lockfiles and minified output are skipped outright; everything else waits to be grouped. */
-function classify(file: string, name: string): [number, number, string, string] {
-  const data = readFileSync(file);
-  if (data.subarray(0, 8192).includes(0)) return [0, data.length, "skip", "binary"];
-  let lines = data.length && data.at(-1) !== 10 ? 1 : 0;
-  for (let i = data.indexOf(10); i >= 0; i = data.indexOf(10, i + 1)) lines++;
-  if (LOCKFILES.has(name)) return [lines, data.length, "skip", "dependency lockfile"];
-  if ([".min.js", ".min.css", ".map"].some((ext) => name.endsWith(ext))) return [lines, data.length, "skip", "minified or generated output"];
-  return [lines, data.length, "unassigned", ""];
+function classify(file: string, name: string, buffer: Buffer): [number, number, string, string] {
+  const fd = openSync(file, "r");
+  let bytes = 0, lines = 0, last = 10;
+  try {
+    for (;;) {
+      const length = bytes < 8192 ? 8192 - bytes : buffer.length;
+      const count = readSync(fd, buffer, 0, length, null);
+      if (!count) break;
+      const chunk = buffer.subarray(0, count);
+      if (bytes < 8192 && chunk.includes(0)) return [0, fstatSync(fd).size, "skip", "binary"];
+      for (let i = chunk.indexOf(10); i >= 0; i = chunk.indexOf(10, i + 1)) lines++;
+      last = chunk[count - 1]!;
+      bytes += count;
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if (last !== 10) lines++;
+  if (LOCKFILES.has(name)) return [lines, bytes, "skip", "dependency lockfile"];
+  if ([".min.js", ".min.css", ".map"].some((ext) => name.endsWith(ext))) return [lines, bytes, "skip", "minified or generated output"];
+  return [lines, bytes, "unassigned", ""];
 }
 
 /** Regular files under dir, not following symlinks or entering SKIP_DIRS; like pathlib's glob, skips what cannot be listed. */
@@ -148,8 +161,9 @@ function cmdInit(repo: string, work: string) {
   // Python sorts paths component by component; NUL sorts below every character a file name can hold.
   const key = (path: string) => path.replaceAll("/", "\0");
   const files = [...walk(repo)].sort(([a], [b]) => key(a) < key(b) ? -1 : 1);
+  const buffer = Buffer.allocUnsafe(64 * 1024);
   const rows = files.map(([path, name]): Row => {
-    const [lines, size, status, reason] = classify(join(repo, path), name);
+    const [lines, size, status, reason] = classify(join(repo, path), name, buffer);
     return { path, lines: String(lines), bytes: String(size), group: "", status, reason };
   });
   save(work, rows);
