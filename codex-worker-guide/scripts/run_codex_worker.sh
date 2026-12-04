@@ -177,6 +177,8 @@ fi
 
 worker_pid=""
 session_file=""
+update_lock="$lock_root/cli-update.lock"
+update_lock_held=""
 cleanup() {
   # Stopped mid-run (SIGTERM/SIGINT): stop the worker and still record its session for resume.
   if [[ -n "$worker_pid" ]] && kill -0 "$worker_pid" 2>/dev/null; then
@@ -186,6 +188,7 @@ cleanup() {
   if [[ -n "$session_file" && ! -s "$session_file" ]]; then
     record_session || true
   fi
+  [[ -n "$update_lock_held" ]] && rm -rf "$update_lock"
   rm -f "$owner_file"
   rmdir "$lock_dir" 2>/dev/null || true
 }
@@ -238,16 +241,40 @@ for (const line of require("fs").readFileSync(process.argv[1], "utf8").split("\n
 }
 
 # Update the CLI before dispatch when npm has a newer release; a failed check or update keeps the installed one.
-installed=$("$codex_bin" --version 2>/dev/null | awk 'END {print $NF}')
+# One update at a time across all runs: concurrent `codex update` calls race inside npm and can
+# delete the codex binary (2026-12-04: four parallel starts left three runs with exit 127).
+acquire_update_lock() {
+  local waited=0 holder
+  until mkdir "$update_lock" 2>/dev/null; do
+    holder=$(cat "$update_lock/pid" 2>/dev/null || true)
+    if [[ -n "$holder" ]] && ! kill -0 "$holder" 2>/dev/null; then
+      rm -rf "$update_lock"
+      continue
+    fi
+    (( waited++ < 600 )) || return 1
+    sleep 1
+  done
+  printf '%s\n' "$$" >"$update_lock/pid"
+  update_lock_held=1
+}
+
 latest=$(npm view @openai/codex version --fetch-timeout=5000 --fetch-retries=0 2>/dev/null || true)
 if [[ -z "$latest" ]]; then
   cli_update="check_failed"
-elif [[ "$latest" == "$installed" || $(printf '%s\n%s\n' "$installed" "$latest" | sort -V | tail -n 1) != "$latest" ]]; then
-  cli_update="current"
-elif "$codex_bin" update </dev/null >"$run_dir/update.log" 2>&1; then
-  cli_update="updated_from_$installed"
+elif ! acquire_update_lock; then
+  cli_update="update_lock_timeout"
 else
-  cli_update="update_failed_to_$latest"
+  # Read the version only under the lock: a run that held it may have just updated.
+  installed=$("$codex_bin" --version 2>/dev/null | awk 'END {print $NF}')
+  if [[ "$latest" == "$installed" || $(printf '%s\n%s\n' "$installed" "$latest" | sort -V | tail -n 1) != "$latest" ]]; then
+    cli_update="current"
+  elif "$codex_bin" update </dev/null >"$run_dir/update.log" 2>&1; then
+    cli_update="updated_from_$installed"
+  else
+    cli_update="update_failed_to_$latest"
+  fi
+  rm -rf "$update_lock"
+  update_lock_held=""
 fi
 
 {

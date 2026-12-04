@@ -95,7 +95,8 @@ The runner:
 
 - refuses a dirty worktree, a protected branch (`main`, `master`, `dev`,
   `stg`), a held or stale writer lock, or nested delegation, naming which;
-- runs `codex update` first when npm has a newer CLI, recording the result in
+- runs `codex update` first when npm has a newer CLI, one run at a time under a
+  machine-wide lock so parallel starts are safe, recording the result in
   `request.txt` and continuing on the installed version if the check or update
   fails;
 - keeps `request.txt`, `work-order.md`, `events.jsonl`, `stderr.log`,
