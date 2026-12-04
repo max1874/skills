@@ -75,7 +75,7 @@ These are the category's defaults. Reaching for one when nothing in the brief or
 
 - A page structured as a grid of identical icon + heading + text cards.
 - The hero-metric template: a big number, a small label, supporting stats, an accent.
-- A small label or kicker above a heading (never earned), and section numbers 01 / 02 / 03 that carry no information.
+- A small label or kicker above a heading (never earned), and section numbers 01 / 02 / 03 that carry no information; status dots, version numbers and metadata that are not wired to real state.
 - A modal for a task that needs neither interruption nor protected focus.
 - Gradient text; glass and blur as decoration; a thick colored stripe on one edge of cards or alerts; hard offset block shadows.
 - Sparklines, progress rings and soft rounded rectangles standing in for content.

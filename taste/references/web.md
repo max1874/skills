@@ -76,4 +76,4 @@ Only when the product ships both modes. One token set with a dark override block
 
 ## Verify in a real browser
 
-Render this task's code in a real browser (the browser tool the agent has, such as Playwright or a browser extension) at phone and desktop widths, both themes if both ship, and with reduced motion. Screenshot every changed state, open every image, and walk the floor against them. The checkers in the source repositories skip Chinese line breaking, so check it by eye.
+Render this task's code in a real browser (the browser tool the agent has, such as Playwright or a browser extension) at phone and desktop widths, both themes if both ship, and with reduced motion. Screenshot every changed state, open every image, and walk the floor against them. The checkers in the source repositories skip Chinese line breaking, so check it by eye. Without a baseline to compare against, call it visual acceptance, not visual regression; reading the code never counts as browser acceptance, and when the browser could not run, say exactly what was and was not seen.
