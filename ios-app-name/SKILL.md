@@ -1,6 +1,6 @@
 ---
 name: ios-app-name
-description: Choose, screen, inspect or reserve App Store names for an identified app and selected locales. Use for renaming an app, proposing name candidates, or an App Store name availability or reservation request; the bundled availability probe performs temporary remote writes.
+description: Choose, screen, inspect or reserve App Store names for an identified app and selected locales. Use for renaming an app, proposing name candidates, answering a trademark claim against an app name, or an App Store name availability or reservation request; the bundled availability probe performs temporary remote writes.
 ---
 
 # Claiming an App Store name
@@ -26,6 +26,17 @@ for, and told people about can be gone in your biggest market. The only remedy
 Apple offers is a trademark claim against the current holder.
 
 Offer the relevant locale coverage when reservation is requested; do not make name reservation a prerequisite for unrelated app development.
+
+## What the uniqueness check does not tell you
+
+App Store Connect rejects a name only when another account holds that exact
+string in that locale. It never looks at trademarks or at older apps with a
+similar name. "Brand: AI Travel Outfits" goes live next to an older app called
+"Brand" in the same category without a warning, and months later the older
+app's owner files a claim through Apple Legal; Apple then asks for a rebrand or
+a takedown, and warns that repeat infringement or misrepresentation puts the
+developer account at risk. A name that passes `check` is free to write, not
+free to use. Screening (below) is what answers the second question.
 
 ## How long a claim lasts, and what does not extend it
 
@@ -81,7 +92,11 @@ and checking after puts the decision on a name nobody knows can be used
 2. **App Store search.** `node scripts/appname.mjs screen "<name>"...
    --countries=us,cn` (plus the app's other big storefronts) lists same-name
    apps and the top results for the term. Read-only. An `UNKNOWN` row is a
-   throttled query, not a free name: rerun it.
+   throttled query, not a free name: rerun it. An app whose name carries the
+   same brand word in a related category rejects the candidate, even with no
+   trademark on file: prior use alone can carry rights (unregistered marks are
+   enforceable in the US), and its owner can file through Apple. It is a rights
+   conflict, not a ranking problem to work around with keywords.
 3. **Name ownership in the app's store locales.** `check <appId> "<name>"
    --only=<the app's store locales>`. This also finds names held by unreleased
    apps, which search cannot see (Sortful: no app in search, held in de-DE).
@@ -101,10 +116,17 @@ and checking after puts the decision on a name nobody knows can be used
      **It has no CNIPA data** (coverage page, 2026-10-11).
    - Mainland China (CNIPA) has no search that works from a script; ask the
      user whether it matters for this app before listing it as an open gate.
-   A dead or expired mark is not a conflict; a live one in Nice class 9 or 42
-   (software) is. Trademark search is screening, not legal clearance; say so.
+   A dead or expired mark is not a conflict. A live one, registered or still
+   pending, is: in Nice class 9 or 42 (software), and in the classes of what
+   the app is about (a fashion app: clothing and retail too), since confusion
+   is judged on related goods, not only identical ones. Trademark search is
+   screening, not legal clearance; say so.
 5. **Then recommend**, from the candidates that passed, with one choice and
    the reason, and a table of what each gate found.
+
+Gates 2 and 4 apply to a name already in use as well. When a store search or
+an ASO pass turns up another app with the same brand word, screen the current
+name then, before its owner does it for you.
 
 ## Renaming a live app
 
@@ -135,6 +157,22 @@ The name is part of the next version, so plan it as a version:
 - **After release**: the ICP filing's app name (China; ASC accepted a zh-Hans
   name that differs from the filing at write time, whether review objects is
   unknown), the support and privacy pages, and a store search for the new name.
+
+**When the rename answers a trademark claim** (Apple Legal forwards it with a
+reference number and asks for written assurance or progress):
+
+- Compare dates before anything else: the claimant's first release (iTunes
+  lookup `releaseDate`), their filing date, and your own first use. If theirs
+  come first, there is no defence; never assert one, since everything sent to
+  Apple is shared with the claimant and misrepresentation risks the account.
+- With the person's approval, take the app off sale in every territory while
+  the rename is prepared. Availability changes apply without review and are
+  reversible.
+- Reply to Apple and the claimant together, the reference number in the
+  subject: the app is off sale as of a date, and a renamed version will be
+  submitted by a stated date.
+- After the renamed version is live, restore the territories and confirm to
+  both parties.
 
 ## Workflow
 
