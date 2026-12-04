@@ -2,7 +2,7 @@
 
 Objective mechanics that hold on every surface, whatever the direction. Load it once the direction is settled and build to it without announcing a checklist; check it on the rendered result, not on intentions. The floor never picks the direction: a page that passes every item can still be generic, and then the exemplars and the project's own character are what is missing.
 
-Apple apps: `/apple-design` owns platform specifics (text styles, Dynamic Type, 44 pt targets, semantic colors); where a number here is web-only it says so. Sources: impeccable `craft-floor`, `typeset`, `layout`, `colorize`, `operate`, `animate`, `harden`, `clarify`; hallmark `craft`, `dark-mode`, `interaction-and-states` (commits in SKILL.md).
+Apple apps: `/apple-design` owns platform specifics (text styles, Dynamic Type, 44 pt targets, semantic colors); where a number here is web-only it says so. Sources: impeccable `craft-floor`, `typeset`, `layout`, `colorize`, `operate`, `animate`, `harden`, `clarify`; hallmark `craft`, `dark-mode`, `interaction-and-states`, `gates`; Leonxlnx/taste-skill `system` (commits in SKILL.md).
 
 ## Contrast and color roles
 
@@ -83,3 +83,4 @@ These are the category's defaults. Reaching for one when nothing in the brief or
 - Decorative sketch-style illustration, grid or stripe backgrounds with nothing measured under them.
 - Light or dark chosen by product category rather than by who uses it, where, and in what light.
 - Invented testimonials, customer logos, metrics or ratings, in any form.
+- The assistant palette: a violet, lavender or indigo accent (OKLCH hue about 270–330), or a framework's stock swatches (Tailwind's indigo-500, violet-600 and their neighbours) as tokens, avatar or chart colors. People read it as "made by AI" at a glance. App UI stays 90–95% neutral, with color kept for action and state; when an accent is needed, mix one for the product.

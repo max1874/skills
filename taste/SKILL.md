@@ -5,7 +5,7 @@ description: How to design any screen or page the user ships — iOS, iPadOS and
 
 # Taste
 
-Sources: **twenty high-taste companies** from cosign.co's community list, looked at on 2026-11-01 ([references/exemplars.md](references/exemplars.md)), or the exemplars the user has chosen; **three design repositories** read in full on 2026-10-28 (pbakaus/impeccable, Nutlope/hallmark, elayadesign/ai-design-skills), restated in our words in the references; **platform guidance** in `/apple-design` and its local HIG mirror; and **the user's new verdicts** as they accumulate (section 1).
+Sources: **twenty high-taste companies** from cosign.co's community list, looked at on 2026-11-01 ([references/exemplars.md](references/exemplars.md)), or the exemplars the user has chosen; **design repositories**: three read in full on 2026-10-28 (pbakaus/impeccable, Nutlope/hallmark, elayadesign/ai-design-skills), and rules taken from Leonxlnx/taste-skill on 2026-12-04, restated in our words in the references; **platform guidance** in `/apple-design` and its local HIG mirror; and **the user's new verdicts** as they accumulate (section 1).
 
 If the user's instructions point to settings for this skill (their exemplars, where their verdicts are recorded, device and capture rules), read them first.
 
@@ -70,4 +70,4 @@ The source repositories do these by default; this skill leaves them out:
 - Treating a checker's exit 0 as success: hallmark exits 0 when rendering never ran, and impeccable's regex path undercounts.
 - Fabricated social proof or metrics in any form.
 
-Sources: [pbakaus/impeccable](https://github.com/pbakaus/impeccable) at `3e3a917` (Apache-2.0), [Nutlope/hallmark](https://github.com/Nutlope/hallmark) at `6033bab` (MIT), [elayadesign/ai-design-skills](https://github.com/elayadesign/ai-design-skills) (MIT); the references restate their guidance in our words. Exemplar list: cosign.co's community list of "high taste companies".
+Sources: [pbakaus/impeccable](https://github.com/pbakaus/impeccable) at `3e3a917` (Apache-2.0), [Nutlope/hallmark](https://github.com/Nutlope/hallmark) at `6033bab` (MIT), [elayadesign/ai-design-skills](https://github.com/elayadesign/ai-design-skills) (MIT), [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) at `952435f` (MIT, color rules only); the references restate their guidance in our words. Exemplar list: cosign.co's community list of "high taste companies".
