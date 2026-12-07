@@ -2,7 +2,7 @@
 const usage = `Read Claude Code and Codex session logs as plain dialogue (user and assistant text; tool calls with --tools).
 
 Usage:
-  node sessions.ts list [--since 7d] [--until WHEN]
+  node sessions.ts list [--since 7d] [--until WHEN]     (comp: context compactions in the window)
   node sessions.ts dump --codex <thread name, substring or id prefix> [--since WHEN] [--tools] [--out FILE]
   node sessions.ts dump --claude <session id prefix or jsonl path> [--since WHEN] [--tools] [--out FILE]
 
@@ -26,7 +26,7 @@ type Json = Record<string, any>;
 export type Msg = { ts: number; role: string; text: string };
 /** kind: "interactive" (a person in the loop), "exec" (codex exec or claude -p, prompted by a script or another
  * agent) or "subagent" (Codex guardian, review and spawned threads). */
-export type Session = { host: string; sid: string; name: string; path: string; kind: "interactive" | "exec" | "subagent"; msgs: Msg[] };
+export type Session = { host: string; sid: string; name: string; path: string; kind: "interactive" | "exec" | "subagent"; msgs: Msg[]; compactions: number };
 export type Window = { since?: number; until?: number };
 
 const home = homedir();
@@ -135,10 +135,15 @@ function toolLog(msgs: Msg[]) {
 const claudeText = (c: unknown) =>
   strip(typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => isObject(x) && x.type === "text").map((x) => x.text ?? "").join("\n") : "");
 
-/** Text of a real user message, or nothing for tool results and injected turns. */
+/** Text of a real user message, or nothing for tool results, compaction summaries and injected turns. A message the
+ * user typed while the agent was working is logged only as a queued_command attachment. */
 function claudeUserText(d: Json) {
+  if (d.type === "attachment") {
+    const a = d.attachment;
+    return a?.type === "queued_command" && a.origin?.kind === "human" ? claudeText(a.prompt) || undefined : undefined;
+  }
   const c = d.message?.content;
-  if (d.isMeta || (Array.isArray(c) && c.some((x) => isObject(x) && x.type === "tool_result"))) return;
+  if (d.isMeta || d.isCompactSummary || (Array.isArray(c) && c.some((x) => isObject(x) && x.type === "tool_result"))) return;
   const txt = claudeText(c), start = head(txt, 200);
   if (!txt || txt.startsWith("<") || start.includes("<command-name>") || start.includes("<local-command")) return;
   return txt;
@@ -152,19 +157,20 @@ export function* claudeSessions(w: Window, paths = globSync(join(claudeRoot, "*"
     if (seen.has(sid)) continue;
     seen.add(sid);
     if (stale(path, w)) continue;
-    const s: Session = { host: "claude", sid, name: basename(dirname(path)), path, kind: "interactive", msgs: [] };
+    const s: Session = { host: "claude", sid, name: basename(dirname(path)), path, kind: "interactive", msgs: [], compactions: 0 };
     const log = withTools ? toolLog(s.msgs) : undefined;
     let cwd = "";
     for (const line of lines(path)) {
-      if (!line.includes('"type":"user"') && !line.includes('"type":"assistant"')) continue;
+      if (!line.includes('"type":"user"') && !line.includes('"type":"assistant"') && !line.includes('"queued_command"')) continue;
       const d = record(line);
-      if (!d || (d.type !== "user" && d.type !== "assistant")) continue;
+      if (!d || (d.type !== "user" && d.type !== "assistant" && d.type !== "attachment")) continue;
       const ts = parseTs(d.timestamp);
       if (!inWindow(ts, w)) continue;
+      if (d.isCompactSummary) s.compactions++;
       if (!cwd && d.cwd) cwd = d.cwd;
       if (String(d.entrypoint ?? "").startsWith("sdk")) s.kind = "exec";
-      const text = d.type === "user" ? claudeUserText(d) : claudeText(d.message?.content);
-      if (text) s.msgs.push({ ts, role: d.type, text });
+      const text = d.type === "assistant" ? claudeText(d.message?.content) : claudeUserText(d);
+      if (text) s.msgs.push({ ts, role: d.type === "assistant" ? "assistant" : "user", text });
       const parts = d.message?.content;
       if (log && Array.isArray(parts))
         for (const c of parts.filter(isObject)) {
@@ -209,12 +215,13 @@ export function* codexSessions(w: Window, paths = globSync(join(codexRoot, "*", 
     if (stale(path, w)) continue;
     const base = basename(path);
     const sid = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(base)?.[1] ?? base;
-    const s: Session = { host: "codex", sid, name: names.get(sid) ?? base, path, kind: "interactive", msgs: [] };
+    const s: Session = { host: "codex", sid, name: names.get(sid) ?? base, path, kind: "interactive", msgs: [], compactions: 0 };
     const log = withTools ? toolLog(s.msgs) : undefined;
     let meta = false;
     for (const line of lines(path)) {
-      if (!line.includes('"response_item"') && !line.includes('"session_meta"')) continue;
+      if (!line.includes('"response_item"') && !line.includes('"session_meta"') && !line.includes('"type":"compacted"')) continue;
       const d = record(line), p = d?.payload;
+      if (d?.type === "compacted" && inWindow(parseTs(d.timestamp), w)) s.compactions++;
       if (!d || !isObject(p)) continue;
       if (d.type === "session_meta") {
         // a spawned thread also carries its parent's meta later on; the first one is its own
@@ -285,19 +292,19 @@ function main([cmd, ...args]: string[]) {
 
   if (cmd === "list") {
     const w = { since, until: opt.until ? parseSince(opt.until) : undefined };
-    const rows: [number, string, string, string, string, string, number, number][] = [];
+    const rows: [number, string, string, string, string, string, number, number, number][] = [];
     for (const s of [claudeSessions(w), codexSessions(w)].values().flatMap((it) => it)) {
       const user = s.msgs.filter((m) => m.role === "user").length;
       const first = s.msgs[0]!.ts, last = s.msgs.at(-1)!.ts;
-      rows.push([first, s.host, s.name, s.sid.slice(0, 8), local(first), local(last), user, s.msgs.length - user]);
+      rows.push([first, s.host, s.name, s.sid.slice(0, 8), local(first), local(last), user, s.msgs.length - user, s.compactions]);
     }
     rows.sort((a, b) => {
       for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! < b[i]! ? -1 : 1;
       return 0;
     });
-    console.log(`${pad("host", 6)} ${pad("session", 52)} ${pad("id", 8)} ${pad("first", 11)} ${pad("last", 11)} ${"user".padStart(5)} ${"asst".padStart(5)}`);
-    for (const [, host, name, id, first, last, user, asst] of rows)
-      console.log(`${pad(host, 6)} ${pad(head(name, 52), 52)} ${pad(id, 8)} ${pad(first, 11)} ${pad(last, 11)} ${String(user).padStart(5)} ${String(asst).padStart(5)}`);
+    console.log(`${pad("host", 6)} ${pad("session", 52)} ${pad("id", 8)} ${pad("first", 11)} ${pad("last", 11)} ${"user".padStart(5)} ${"asst".padStart(5)} ${"comp".padStart(4)}`);
+    for (const [, host, name, id, first, last, user, asst, comp] of rows)
+      console.log(`${pad(host, 6)} ${pad(head(name, 52), 52)} ${pad(id, 8)} ${pad(first, 11)} ${pad(last, 11)} ${String(user).padStart(5)} ${String(asst).padStart(5)} ${String(comp).padStart(4)}`);
     return;
   }
   const w = { since };
