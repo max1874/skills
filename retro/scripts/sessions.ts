@@ -8,6 +8,8 @@ Usage:
 
   WHEN is 7d, 36h, 2026-10-01 or 2026-10-01T08:00 (local time).
   --tools adds each tool call as one line between the messages: the tool, its main argument, the start of its result.
+  Besides what the person typed, dump shows [choice] (their answers in a question dialog) and, for Codex, [goal]
+  (a goal they set, paused or cleared). An id prefix that matches several Codex threads is refused with the list.
 
 Where the logs live:
   Claude Code  ~/.claude/projects/<cwd slug>/<session id>.jsonl
@@ -23,10 +25,22 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 type Json = Record<string, any>;
+/** role: "user" (typed by the person), "choice" (their pick in a question dialog), "goal" (a Codex goal they set,
+ * paused or cleared), "assistant", or "tool" (with --tools). */
 export type Msg = { ts: number; role: string; text: string };
 /** kind: "interactive" (a person in the loop), "exec" (codex exec or claude -p, prompted by a script or another
  * agent) or "subagent" (Codex guardian, review and spawned threads). */
-export type Session = { host: string; sid: string; name: string; path: string; kind: "interactive" | "exec" | "subagent"; msgs: Msg[]; compactions: number };
+/** hidden: user-role records with text that the reader does not show, by their opening tag, so a kind of input the
+ * reader misses shows up in the dump header instead of silently disappearing. */
+export type Session = {
+  host: string; sid: string; name: string; path: string; kind: "interactive" | "exec" | "subagent"; msgs: Msg[]; compactions: number;
+  hidden: Map<string, number>;
+};
+const hide = (s: Session, txt: string) => {
+  const tag = /^<([\w-]+)(?:\s+source="([\w-]+)")?/.exec(txt);
+  const key = tag ? tag.slice(1).filter(Boolean).join(" ") : head(txt.replace(/\s+/g, " "), 30);
+  s.hidden.set(key, (s.hidden.get(key) ?? 0) + 1);
+};
 export type Window = { since?: number; until?: number };
 
 const home = homedir();
@@ -49,14 +63,17 @@ const edges = new RegExp(`^${space}|${space}$`, "g");
 const strip = (s: string) => s.replace(edges, "");
 const isObject = (x: unknown): x is Json => typeof x === "object" && x !== null && !Array.isArray(x);
 
-function record(line: string): Json | undefined {
+function parse(text: string): unknown {
   try {
-    const d = JSON.parse(line);
-    return isObject(d) ? d : undefined;
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
 }
+const record = (line: string) => {
+  const d = parse(line);
+  return isObject(d) ? d : undefined;
+};
 
 /** Lines of a file read in chunks, so a log of any size takes little memory. */
 function* lines(path: string) {
@@ -135,6 +152,13 @@ function toolLog(msgs: Msg[]) {
 const claudeText = (c: unknown) =>
   strip(typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => isObject(x) && x.type === "text").map((x) => x.text ?? "").join("\n") : "");
 
+/** Question → answer lines, one per question. */
+const choices = (pairs: [unknown, unknown][]) => pairs.map(([q, a]) => `${strip(String(q))} → ${strip(String(a))}`).join("\n") || undefined;
+
+/** The person's answers to an AskUserQuestion call, which the log keeps only as that tool's result. */
+const claudeChoice = (d: Json) =>
+  isObject(d.toolUseResult?.answers) && Array.isArray(d.toolUseResult.questions) ? choices(Object.entries(d.toolUseResult.answers)) : undefined;
+
 /** Text of a real user message, or nothing for tool results, compaction summaries and injected turns. A message the
  * user typed while the agent was working is logged only as a queued_command attachment. */
 function claudeUserText(d: Json) {
@@ -157,7 +181,7 @@ export function* claudeSessions(w: Window, paths = globSync(join(claudeRoot, "*"
     if (seen.has(sid)) continue;
     seen.add(sid);
     if (stale(path, w)) continue;
-    const s: Session = { host: "claude", sid, name: basename(dirname(path)), path, kind: "interactive", msgs: [], compactions: 0 };
+    const s: Session = { host: "claude", sid, name: basename(dirname(path)), path, kind: "interactive", msgs: [], compactions: 0, hidden: new Map() };
     const log = withTools ? toolLog(s.msgs) : undefined;
     let cwd = "";
     for (const line of lines(path)) {
@@ -169,8 +193,10 @@ export function* claudeSessions(w: Window, paths = globSync(join(claudeRoot, "*"
       if (d.isCompactSummary) s.compactions++;
       if (!cwd && d.cwd) cwd = d.cwd;
       if (String(d.entrypoint ?? "").startsWith("sdk")) s.kind = "exec";
-      const text = d.type === "assistant" ? claudeText(d.message?.content) : claudeUserText(d);
-      if (text) s.msgs.push({ ts, role: d.type === "assistant" ? "assistant" : "user", text });
+      const choice = d.type === "user" ? claudeChoice(d) : undefined;
+      const text = choice ?? (d.type === "assistant" ? claudeText(d.message?.content) : claudeUserText(d));
+      if (text) s.msgs.push({ ts, role: choice ? "choice" : d.type === "assistant" ? "assistant" : "user", text });
+      else if (d.type === "user" && !d.isCompactSummary && typeof d.message?.content === "string" && strip(d.message.content)) hide(s, strip(d.message.content));
       const parts = d.message?.content;
       if (log && Array.isArray(parts))
         for (const c of parts.filter(isObject)) {
@@ -202,8 +228,26 @@ function codexThreadNames() {
 
 const request = "## My request:";
 
-function codexUserText(raw: string) {
+const goalNote = /^<codex_internal_context source="user_goal">([\s\S]*)<\/codex_internal_context>$/;
+const replyNote = /^<send_user_message_question_reply>([\s\S]*)<\/send_user_message_question_reply>$/;
+
+/** A user-role Codex message as [role, text]: what the person typed, their answers in a question dialog, or a goal
+ * they set, paused or cleared. Injected context (AGENTS.md, environment, goal continuations) gives nothing. */
+function codexUser(raw: string): [string, string] | undefined {
   const txt = strip(raw);
+  const goal = goalNote.exec(txt)?.[1];
+  if (goal !== undefined) return strip(goal) ? ["goal", strip(goal)] : undefined;
+  const reply = replyNote.exec(txt)?.[1];
+  if (reply !== undefined) {
+    const items = parse(reply);
+    const text = Array.isArray(items) ? choices(items.filter(isObject).map((x) => [x.question, x.answer])) : undefined;
+    return text ? ["choice", text] : undefined;
+  }
+  const typed = codexUserText(txt);
+  return typed ? ["user", typed] : undefined;
+}
+
+function codexUserText(txt: string) {
   if (txt.includes(request)) return strip(txt.slice(txt.indexOf(request) + request.length)) || undefined;
   return txt && !txt.startsWith("<") && !txt.startsWith("# AGENTS.md") ? txt : undefined;
 }
@@ -215,7 +259,7 @@ export function* codexSessions(w: Window, paths = globSync(join(codexRoot, "*", 
     if (stale(path, w)) continue;
     const base = basename(path);
     const sid = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(base)?.[1] ?? base;
-    const s: Session = { host: "codex", sid, name: names.get(sid) ?? base, path, kind: "interactive", msgs: [], compactions: 0 };
+    const s: Session = { host: "codex", sid, name: names.get(sid) ?? base, path, kind: "interactive", msgs: [], compactions: 0, hidden: new Map() };
     const log = withTools ? toolLog(s.msgs) : undefined;
     let meta = false;
     for (const line of lines(path)) {
@@ -238,8 +282,9 @@ export function* codexSessions(w: Window, paths = globSync(join(codexRoot, "*", 
       }
       if (p.type !== "message" || (p.role !== "user" && p.role !== "assistant")) continue;
       const raw = (Array.isArray(p.content) ? p.content : []).filter(isObject).map((c: Json) => c.text ?? "").join("\n");
-      const text = p.role === "user" ? codexUserText(raw) : strip(raw) || undefined;
-      if (text) s.msgs.push({ ts, role: p.role, text });
+      const [role, text] = p.role === "user" ? codexUser(raw) ?? [] : [p.role, strip(raw)];
+      if (role && text) s.msgs.push({ ts, role, text });
+      else if (p.role === "user" && strip(raw)) hide(s, strip(raw));
     }
     if (!s.msgs.length) continue;
     s.msgs.sort(byTime);
@@ -249,11 +294,12 @@ export function* codexSessions(w: Window, paths = globSync(join(codexRoot, "*", 
 
 // --- CLI ---------------------------------------------------------------------
 
+/** [thread id, name] of the threads a name, id prefix or name substring picks. */
 function findCodex(key: string) {
   const names = [...codexThreadNames()];
-  let ids = names.filter(([id, name]) => name === key || id.startsWith(key));
-  if (!ids.length) ids = names.filter(([, name]) => name.includes(key));
-  return ids.map(([id]) => id).sort();
+  let found = names.filter(([id, name]) => name === key || id.startsWith(key));
+  if (!found.length) found = names.filter(([, name]) => name.includes(key));
+  return found.sort();
 }
 
 function findClaude(key: string) {
@@ -266,6 +312,7 @@ function dumpMarkdown(sessions: Session[], maxChars = 6000) {
   return sessions
     .map((s) =>
       `\n# [${s.host}] ${s.name}  (${s.sid.slice(0, 8)}, ${s.path.replaceAll(home, "~")})\n` +
+      (s.hidden.size ? `\nUser-role records not shown: ${[...s.hidden].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ×${n}`).join(", ")}\n` : "") +
       s.msgs.map((m) => m.role === "tool"
         ? `\n- ${local(m.ts).slice(6)} ${m.text}\n`
         : `\n---\n## [${m.role}] ${local(m.ts, true)}\n${cut(m.text)}\n`).join(""))
@@ -310,10 +357,12 @@ function main([cmd, ...args]: string[]) {
   const w = { since };
   let sessions: Session[];
   if (opt.codex) {
-    const ids = findCodex(opt.codex);
-    if (!ids.length) fail(`no Codex thread matches '${opt.codex}'`);
+    const found = findCodex(opt.codex);
+    if (!found.length) fail(`no Codex thread matches '${opt.codex}'`);
+    // thread ids are UUIDv7, so threads started the same minute share their first 8 characters
+    if (found.length > 1) fail(`'${opt.codex}' matches ${found.length} Codex threads; give more of the id:\n${found.map(([id, name]) => `  ${id}  ${name}`).join("\n")}`);
     // the thread id is in the rollout's file name, so only the matching files are read
-    sessions = [...codexSessions(w, ids.flatMap((id) => globSync(join(codexRoot, "*", "*", "*", `*${id}*.jsonl`))).sort())];
+    sessions = [...codexSessions(w, globSync(join(codexRoot, "*", "*", "*", `*${found[0]![0]}*.jsonl`)).sort())];
   } else if (opt.claude) {
     const paths = findClaude(opt.claude);
     if (!paths.length) fail(`no Claude session matches '${opt.claude}'`);
