@@ -25,7 +25,6 @@ fail() {
 }
 
 state=$HOME/.local/share/agy-worker
-max_runs_per_hour=20
 
 if [[ ${AGY_WORKER_DEPTH:-0} != 0 ]]; then
   fail "nested delegation is forbidden (AGY_WORKER_DEPTH=${AGY_WORKER_DEPTH})"
@@ -82,12 +81,7 @@ task=${1:-}
 [[ -f $task && -s $task ]] || fail "task file missing or empty"
 task=$(cd "$(dirname "$task")" && pwd)/$(basename "$task")
 
-# Terms 6(b): a subagent doing whole tasks, not a model endpoint behind another agent's loop.
 mkdir -p "$state/runs" "$state/locks"
-recent=$(find "$state/runs" -mindepth 1 -maxdepth 1 -type d -mmin -60 | wc -l | tr -d ' ')
-if (( recent >= max_runs_per_hour )); then
-  fail "$recent runs in the last hour (limit $max_runs_per_hour): give agy whole tasks, not one prompt per step"
-fi
 
 # One agy writer per workspace.
 lock="$state/locks/$(printf '%s' "$workspace" | shasum | cut -c1-16)"

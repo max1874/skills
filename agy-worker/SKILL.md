@@ -21,7 +21,7 @@ access:
 | Forbidden | How this skill keeps clear of it |
 |---|---|
 | (a) Using its entitlements or credentials, such as OAuth tokens, in other software | The runner never reads agy's files and strips `GEMINI_API_KEY`-style variables; you never open `~/.gemini` auth or token files, copy them, or pass them on |
-| (b) Modifying or bypassing the runtime, or using it as a raw model proxy for another agent loop | The runner refuses a wrapper script in place of the agy binary, passes no flags beyond model, effort, mode and timeout, and caps runs at 20 an hour; you give agy whole tasks that it carries out with its own tools, never one prompt per step of your own loop and never "just complete this text" |
+| (b) Modifying or bypassing the runtime, or using it as a raw model proxy for another agent loop | The runner refuses a wrapper script in place of the agy binary, passes no flags beyond model, effort, mode and timeout, and offers no streaming input; you give agy whole tasks that it carries out with its own tools, never one prompt per step of your own loop and never "just complete this text" |
 | (c) Sharing, pooling, or reselling entitlements | Only the account agy is signed in to; never sign in as, switch to, or rotate other accounts |
 
 If the user asks for something on the forbidden side, say which clause it
@@ -49,8 +49,8 @@ read-only work. agy decides tool permissions with its own rules; a command
 those rules make it ask about has no one to answer in a headless run, and the
 run ends at the timeout (exit 3).
 
-The runner refuses a nested call, a second run in the same workspace, and the
-21st run in an hour, naming which. It records `request.txt` (workspace,
+The runner refuses a nested call and a second run in the same workspace,
+naming which. It records `request.txt` (workspace,
 branch, agy version, flags, quota before and after), `task.md`,
 `result.json`, `last-message.md`, `stderr.log` and `conversation-id.txt` in
 `~/.local/share/agy-worker/runs/<time>-<workspace>/` and prints the path, exit
@@ -69,8 +69,8 @@ did and said:
 ```
 
 Keep the id with the task (it is also in the run's `conversation-id.txt`).
-Start a new conversation only for a new task. Each turn is still a run, so
-each counts toward the 20 an hour: ask for a whole step per turn.
+Start a new conversation only for a new task, and ask for a whole step per
+turn.
 
 ## Review
 
