@@ -57,11 +57,20 @@ branch, agy version, flags, quota before and after), `task.md`,
 code, status and conversation id. `run_agy.sh usage` shows the quota without
 using any.
 
-A follow-up continues the same conversation:
+## One conversation, many turns
+
+A task is one agy conversation, not a new one per message. `start` opens it
+and prints its conversation id; every later turn on the same task, in the same
+session or after a compaction, continues it, so agy keeps everything it read,
+did and said:
 
 ```bash
 "<skill-dir>/scripts/run_agy.sh" resume [same options] <absolute-workspace> <conversation-id> <follow-up-file>
 ```
+
+Keep the id with the task (it is also in the run's `conversation-id.txt`).
+Start a new conversation only for a new task. Each turn is still a run, so
+each counts toward the 20 an hour: ask for a whole step per turn.
 
 ## Review
 
