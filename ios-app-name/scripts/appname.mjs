@@ -7,7 +7,7 @@
 //  primary one. Every other locale stays open to whoever asks first.
 //
 //    node appname.mjs locales
-//    node appname.mjs screen  "<name>"... [--countries=us,cn]  # App Store search, read-only
+//    node appname.mjs screen  "<name>"... [--countries=us,cn] [--app=<appId>]  # search; --app also probes ownership
 //    node appname.mjs status  <appId>
 //    node appname.mjs check   <appId> "<name>"           # non-destructive
 //    node appname.mjs claim   <appId> "<name>" --yes     # writes
@@ -273,9 +273,15 @@ switch (command) {
   }
 
   case 'screen': {
-    if (!args.length) die('usage: appname.mjs screen "<name>"... [--countries=us,cn]');
+    if (!args.length) die('usage: appname.mjs screen "<name>"... [--countries=us,cn] [--app=<appId>]');
     const countries = ([...flags].find((f) => f.startsWith('--countries='))?.slice('--countries='.length) ?? 'us,cn')
       .split(',').map((c) => c.trim()).filter(Boolean);
+    // Search cannot see names held by unreleased apps, so a screen without the
+    // ownership probe must not read as "usable": it ends NOT CHECKED, exit 3.
+    const appId = [...flags].find((f) => f.startsWith('--app='))?.slice('--app='.length);
+    const appInfoId = appId && await editableAppInfo(appId);
+    const existing = appInfoId && await localizations(appInfoId);
+    let exit = appId ? 0 : 3;
     for (const name of args) {
       console.log(name);
       for (const country of countries) {
@@ -289,8 +295,15 @@ switch (command) {
         // a phrase that already means something else in the store.
         if (top.length) console.log(`      top: ${top.join('; ')}`);
       }
+      if (!appId) {
+        console.log('  ownership: NOT CHECKED — rerun with --app=<appId> (temporary writes) before recommending this name');
+        continue;
+      }
+      const { clean, taken } = report(name, await pool(targetLocales, 3, (locale) => probe(appInfoId, locale, name, existing)));
+      console.log(`  ownership: ${clean ? 'free' : taken.length ? 'taken' : 'error'}`);
+      if (!clean) exit = 1;
     }
-    break;
+    process.exit(exit);
   }
 
   case 'status': {
@@ -373,7 +386,9 @@ switch (command) {
     console.error(`App Store app-name claiming — names are reserved per locale.
 
   appname.mjs locales
-  appname.mjs screen  "<name>"... [--countries=us,cn]   App Store search for same-name apps (read-only)
+  appname.mjs screen  "<name>"... [--countries=us,cn] [--app=<appId>]
+                                                 same-name apps in search; with --app also probes ownership
+                                                 (temporary writes). Without it: ownership NOT CHECKED, exit 3
   appname.mjs status  <appId>
   appname.mjs check   <appId> "<name>"           probe all locales, keep nothing
   appname.mjs claim   <appId> "<name>" --yes     claim the name everywhere

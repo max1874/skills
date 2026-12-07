@@ -97,9 +97,12 @@ and checking after puts the decision on a name nobody knows can be used
    trademark on file: prior use alone can carry rights (unregistered marks are
    enforceable in the US), and its owner can file through Apple. It is a rights
    conflict, not a ranking problem to work around with keywords.
-3. **Name ownership in the app's store locales.** `check <appId> "<name>"
-   --only=<the app's store locales>`. This also finds names held by unreleased
-   apps, which search cannot see (Sortful: no app in search, held in de-DE).
+3. **Name ownership in the app's store locales.** `screen "<name>" --app=<appId>
+   --only=<the app's store locales>` runs gate 2 and this probe together and
+   ends each name with `ownership: free / taken / error`; without `--app` it ends
+   `ownership: NOT CHECKED` and exits 3. This finds names held by unreleased
+   apps, which search cannot see (Sortful: no app in search, held in de-DE;
+   Sotty: no app in search, taken, found only after 651 files were renamed).
    It needs an editable appInfo; a live app has one only while a version is
    being prepared, so create the next version record first (see Gotchas).
 4. **Trademarks**, in the markets the app sells in:
@@ -121,8 +124,11 @@ and checking after puts the decision on a name nobody knows can be used
    the app is about (a fashion app: clothing and retail too), since confusion
    is judged on related goods, not only identical ones. Trademark search is
    screening, not legal clearance; say so.
-5. **Then recommend**, from the candidates that passed, with one choice and
-   the reason, and a table of what each gate found.
+5. **Then recommend**, only from candidates whose `screen` ended
+   `ownership: free`, with one choice and the reason, and a table of what each
+   gate found. If the probe could not run (no authorization for the temporary
+   writes, no editable appInfo), the name is not "usable": report it as
+   unchecked and ask for what the probe needs.
 
 Gates 2 and 4 apply to a name already in use as well. When a store search or
 an ASO pass turns up another app with the same brand word, screen the current
@@ -272,7 +278,7 @@ as a collision is the easy mistake, and it turns "you already own this" into
 ## Files
 
 ```
-scripts/appname.mjs      locales | screen | status | check | claim | release
+scripts/appname.mjs      locales | screen [--app] | status | check | claim | release
 scripts/asc.mjs          App Store Connect API client (JWT ES256, no deps)
 reference/locales.txt    the 39 name locales
 ```
