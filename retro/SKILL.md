@@ -33,7 +33,9 @@ When no structural change is possible, it says "only a rule is possible, because
 - **Don't end by adding a rule.** Section 5 must contain a structural change (a script gate, a type or fixed layout, a generated file, removing the hazardous operation itself), or say outright "only a rule is possible, because ___". Follow the user's own view of what counts; some users rule out agent-tool hooks.
 - **Every conclusion needs a landing place.** Each item in section 5 names where it lands: a check script, the standing instructions every session loads (the root `AGENTS.md` or `CLAUDE.md`), a folder's or repository's own `AGENTS.md`, or "no landing place, because ___". Sum them up in one line in the report's frontmatter `landed:`; for what has not landed yet write "unverified" or "waiting on <user>".
 - **Call each change a gate or a practice.** A gate is code on the path the next change must pass; a practice depends on someone remembering it. A practice does not close the item: it stays open, and the report says which level of control it moves up to if it fails again.
-- **Analyse, don't act.** Whether a structural change is made, and by whom, is the user's decision; make it once they say go.
+- **A gate must judge right, not only block.** A structure that decides pass or fail (a reading of a criterion, an acceptance check) prints its verdict and leaves refusal to a person until it has been shown right on a known-good and a known-bad case. When an existing gate fires, check the reading it encodes before acting on it. A retro's own gate can lock in a wrong reading as reliably as a right one.
+- **Someone else's criteria stay theirs.** When the incident turns on a standard another person set (a reviewer's acceptance line, a customer's spec), write the conclusion as "our reading", quote their original, and list who else reads it and how, colleagues' records included. A retro does not settle an open question about another person's standard.
+- **Analyse, then act only within standing authorization.** Whether a structural change is made, and by whom, is the user's decision, unless they have authorized changes of that kind ahead of time (the user's settings say which); make those in the same pass and leave only the rest as decisions.
 - **One incident at a time.** When the same pattern shows up in several sessions, take the one with the most complete record as the main case and list the others as corroboration.
 
 ## Workflow
@@ -133,7 +135,7 @@ At most three. Each gives a recommendation first (pick a side, with reasons), th
 
 - In the reply, give section 5 first, then section 6; the rest is in the file.
 - Commit only this report, following the repository's rules.
-- Make structural changes only after the user agrees; once one is made, actually run its "how to check it turns red" once, don't just write it down.
+- Make structural changes once the user agrees or their standing authorization covers them; once one is made, actually run its "how to check it turns red" once, don't just write it down.
 - For a conclusion that lands in an instructions file, edit that file once the user agrees (respect any length cap it has: add a line, remove a line), then change `landed:` to where it actually landed.
 - If the user keeps an iteration log for this skill, add an entry: date, case, classic problems matched, structural change, and what in this skill was awkward this time. Awkwardness that has come up before is a change to this skill or its script, not another log entry.
 
