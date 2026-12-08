@@ -1,11 +1,11 @@
 ---
-name: moonshot
-description: Runs a deliberately extreme improvement goal (make it 100x faster, delete half the code, cut failures to 1/100) as a read-only exploration by one model, an independent recomputation of every claim by another, and a pick by the person before anything is built, so a bold target yields verified findings instead of confident fiction. Use when the user says "moonshot", "100x this", "make it 10x/100x", "delete half the codebase", "be delusional", or asks how far a system could really go; also when a bold target is about to be set as an agent's goal. Not for a target that is already specified and measured (just do it).
+name: conjecture
+description: Runs a deliberately extreme improvement goal (make it 100x faster, delete half the code, cut failures to 1/100) as a read-only exploration by one model, an independent recomputation of every claim by another, and a pick by the person before anything is built, so a bold target yields verified findings instead of confident fiction. Use when the user says "conjecture", "100x this", "make it 10x/100x", "delete half the codebase", "be delusional", or asks how far a system could really go; also when a bold target is about to be set as an agent's goal. Not for a target that is already specified and measured (just do it).
 ---
 
-# Moonshot
+# Conjecture
 
-An extreme target is a question, not an acceptance bar. "Make it 100x faster" forces a model off the local path it would otherwise polish: why is this step done at all, why this way, does it need to exist. That is worth asking. What comes back is a list of hypotheses, written with the same confidence whether they are right or not.
+Bold conjectures, severe refutations: Popper's method, or in Hu Shi's words 大胆假设，小心求证. An extreme target is a question, not an acceptance bar. "Make it 100x faster" forces a model off the local path it would otherwise polish: why is this step done at all, why this way, does it need to exist. That is worth asking. What comes back is a list of hypotheses, written with the same confidence whether they are right or not.
 
 Real cases:
 

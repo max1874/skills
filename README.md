@@ -20,7 +20,7 @@ skills is a public collection of agent skills for Claude Code that I use daily a
 | [retro](retro/SKILL.md) | Runs a retrospective of an agent incident from the raw Claude Code or Codex session log, maps it to classic failure patterns, and proposes a structural change instead of another rule |
 | [taste](taste/SKILL.md) | A working method and quality floor for designing screens and pages, with twenty high-taste exemplars |
 | [apple-design](apple-design/SKILL.md) | Designs and reviews Apple-platform UI against the Human Interface Guidelines and Liquid Glass |
-| [moonshot](moonshot/SKILL.md) | Runs a 10x/100x goal as read-only exploration, independent recomputation by a second model, and a pick by you before anything is built |
+| [conjecture](conjecture/SKILL.md) | Runs a 10x/100x goal as read-only exploration, independent recomputation by a second model, and a pick by you before anything is built |
 | [codex-worker](codex-worker/SKILL.md) | Dispatches one work order to a Codex CLI worker and reviews every line it returns |
 | [agy-worker](agy-worker/SKILL.md) | Hands a whole task to the Antigravity CLI (agy) as a headless subagent, through a runner that stays inside Antigravity's terms for third-party use |
 | [ios-app-name](ios-app-name/SKILL.md) | Screens, checks and reserves App Store names across all 39 name locales through the App Store Connect API |
@@ -83,13 +83,13 @@ npx skills add max1874/skills --skill handoff
 
 Then use `/handoff`, optionally with what the next session will do.
 
-## moonshot
+## conjecture
 
-**Takes a "make it 100x faster" goal seriously without believing the first answer.**
+**Takes a "make it 100x faster" goal seriously without believing the first answer.** The name is Popper's: progress comes from bold conjectures put to severe refutation (Hu Shi: 大胆假设，小心求证).
 
-A deliberately extreme target is a good question: it pushes a model off the local path and makes it ask whether a step needs to exist at all. The answer comes back as confident as it is wrong. In two runs the bold model's baseline was inflated (a 56% failure rate that recomputed to 25%; a 4.5-minute queue that was 100 seconds), and most of its proposals removed failures that were already fixed or reversed decisions the owner had recorded. `moonshot` fixes three things by structure: the explorer runs read-only; a second model gets only the one-line claims and recomputes every number from the raw code and data, baseline first; and the person picks item by item before anything is built.
+A deliberately extreme target is a good question: it pushes a model off the local path and makes it ask whether a step needs to exist at all. The answer comes back as confident as it is wrong. In two runs the bold model's baseline was inflated (a 56% failure rate that recomputed to 25%; a 4.5-minute queue that was 100 seconds), and most of its proposals removed failures that were already fixed or reversed decisions the owner had recorded. `conjecture` fixes three things by structure: the explorer runs read-only; a second model gets only the one-line claims and recomputes every number from the raw code and data, baseline first; and the person picks item by item before anything is built.
 
-It differs from [be-delusional](https://skills.sh/dannymac180/skills/be-delusional), which rewrites a tame prompt into a bold one and stops, and from [likely7/moonshot](https://skills.sh/likely7/moonshot-skill/moonshot), which builds a whole project from one ambitious sentence.
+It differs from [be-delusional](https://skills.sh/dannymac180/skills/be-delusional), which rewrites a tame prompt into a bold one and stops.
 
 ## FAQ
 
@@ -138,7 +138,7 @@ skills 是一组公开的 Claude Code agent skill，都是我日常在用、在�
 
 ### 全部 skill
 
-除了下面详细介绍的 deep-read 和 handoff，还有 read-repo（完整读一个陌生仓库并留覆盖账本）、stt（把音视频转成文字稿和字幕，带说话人，再校对；现在用阿里云百炼，服务商可以换）、diagnose（先造出能复现的循环再查疑难 bug）、retro（从 Claude Code 或 Codex 的原始会话记录复盘一次 agent 事故，对上经典问题，给出结构改动而不是再加一条规则）、taste（设计界面的工作方法和质量底线）、apple-design（按 Apple 人机界面指南设计和审查）、moonshot（把「快 100 倍」这类目标拆成只读探索、另一个模型独立重算、你挑完再做）、codex-worker（把一张工单派给 Codex 并逐行审）、agy-worker（把整件任务交给 Antigravity CLI（agy）在后台做，runner 守住 Antigravity 条款对第三方调用的限制）、find-skills（找同类 skill、对标写法、准备分享）、ios-app-name（筛选、查重并占用 App Store 名称，覆盖全部 39 个语言）、ip-design 和 ip-draw（设计原创 IP 形象并持续出图）、mac-uninstall（彻底卸载 macOS app 并审计残留）。安装：`npx skills add max1874/skills --skill <名字>`。随工具发布的 skill 在各自仓库里：open-agent-keys、open-browser-use、open-computer-use。
+除了下面详细介绍的 deep-read 和 handoff，还有 read-repo（完整读一个陌生仓库并留覆盖账本）、stt（把音视频转成文字稿和字幕，带说话人，再校对；现在用阿里云百炼，服务商可以换）、diagnose（先造出能复现的循环再查疑难 bug）、retro（从 Claude Code 或 Codex 的原始会话记录复盘一次 agent 事故，对上经典问题，给出结构改动而不是再加一条规则）、taste（设计界面的工作方法和质量底线）、apple-design（按 Apple 人机界面指南设计和审查）、conjecture（把「快 100 倍」这类目标拆成只读探索、另一个模型独立重算、你挑完再做）、codex-worker（把一张工单派给 Codex 并逐行审）、agy-worker（把整件任务交给 Antigravity CLI（agy）在后台做，runner 守住 Antigravity 条款对第三方调用的限制）、find-skills（找同类 skill、对标写法、准备分享）、ios-app-name（筛选、查重并占用 App Store 名称，覆盖全部 39 个语言）、ip-design 和 ip-draw（设计原创 IP 形象并持续出图）、mac-uninstall（彻底卸载 macOS app 并审计残留）。安装：`npx skills add max1874/skills --skill <名字>`。随工具发布的 skill 在各自仓库里：open-agent-keys、open-browser-use、open-computer-use。
 
 ### handoff：交接时带上「为什么」，不只是「做了什么」
 
