@@ -1,9 +1,9 @@
 ---
-name: codex-worker-guide
+name: codex-worker
 description: "How to call a Codex CLI worker: dispatch one well-specified implementation, test, refactor, or CI work order to a single leaf Codex worker, then review every line it wrote. Load only AFTER the decision to delegate to Codex is made — the user named Codex or the parent explicitly chose it; never auto-trigger on task size or type. Uses the user's model and effort if given, else the newest Sol model in Codex's own catalog at high; fast and ultrafast modes always off. Not for unresolved design, tiny obvious edits, session-only tools or secrets, releases, pushes, merges, or from inside a routed worker."
 ---
 
-# Codex Worker Guide
+# Codex Worker
 
 How to call a Codex worker once the decision to delegate is made; it never
 argues for delegating. The parent keeps architecture, scope, integration, Git
@@ -12,7 +12,7 @@ and GitHub writes, and the review.
 ## Hard Gates
 
 1. A worker never delegates again. The runner refuses when
-   `CODEX_WORKER_GUIDE_DEPTH` is non-zero. Codex 0.166 offers `spawn_agent`
+   `CODEX_WORKER_DEPTH` is non-zero. Codex 0.166 offers `spawn_agent`
    with no switch to remove it, so the contract forbids it and the runner
    prints `sub_agents_spawned`; a non-zero count fails the review.
 2. Freeze design first. If writing the work order still needs an architecture
@@ -101,7 +101,7 @@ The runner:
   fails;
 - keeps `request.txt`, `work-order.md`, `events.jsonl`, `stderr.log`,
   `last-message.md`, and `session-id.txt` in
-  `~/.local/share/codex-worker-guide/runs/<time>-<repo>-<branch>/` and prints
+  `~/.local/share/codex-worker/runs/<time>-<repo>-<branch>/` and prints
   the path.
 
 Do not repeat an identical failed dispatch without a state change, and remove

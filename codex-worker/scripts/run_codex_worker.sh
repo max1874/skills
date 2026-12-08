@@ -14,17 +14,17 @@ Defaults:
   EFFORT  high
   MODE    danger-full-access (no sandbox: network, ssh and caches outside the
           worktree work); workspace-write confines writes to the worktree
-  RUN DIR ~/.local/share/codex-worker-guide/runs/<time>-<repo>-<branch>
+  RUN DIR ~/.local/share/codex-worker/runs/<time>-<repo>-<branch>
 EOF
 }
 
 fail() {
-  printf 'codex-worker-guide: %s\n' "$*" >&2
+  printf 'codex-worker: %s\n' "$*" >&2
   exit 2
 }
 
-if [[ ${CODEX_WORKER_GUIDE_DEPTH:-0} != 0 ]]; then
-  fail "nested delegation is forbidden (CODEX_WORKER_GUIDE_DEPTH=${CODEX_WORKER_GUIDE_DEPTH:-0})"
+if [[ ${CODEX_WORKER_DEPTH:-0} != 0 ]]; then
+  fail "nested delegation is forbidden (CODEX_WORKER_DEPTH=${CODEX_WORKER_DEPTH:-0})"
 fi
 
 # Newest Sol model by Codex's own ranking (lower priority = preferred).
@@ -134,7 +134,7 @@ command -v ps >/dev/null 2>&1 || fail "ps is required for writer lock diagnostic
 lock_key=$(printf '%s' "$git_dir" | shasum -a 256)
 lock_key=${lock_key%% *}
 
-lock_root=${CODEX_WORKER_GUIDE_LOCK_ROOT:-/tmp/codex-worker-guide-locks-$UID}
+lock_root=${CODEX_WORKER_LOCK_ROOT:-/tmp/codex-worker-locks-$UID}
 if ! lock_root_error=$(mkdir -p "$lock_root" 2>&1); then
   fail "cannot create writer lock root $lock_root: $lock_root_error"
 fi
@@ -200,7 +200,7 @@ trap 'exit 129' HUP
 if [[ -z "$run_dir" ]]; then
   # Durable, unlike the lock: a reboot must not take the evidence or the session ID with it.
   repo_name=$(basename "$(dirname "$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)")")
-  runs_root=$HOME/.local/share/codex-worker-guide/runs
+  runs_root=$HOME/.local/share/codex-worker/runs
   mkdir -p "$runs_root"
   run_dir="$runs_root/$(date '+%Y%m%d-%H%M%S')-$repo_name-${branch//\//-}"
   mkdir "$run_dir" || fail "cannot create run directory: $run_dir"
@@ -281,7 +281,7 @@ fi
   printf '%s\n\n' '# Leaf Worker Contract'
   printf '%s\n' '- You are the leaf implementation worker for a Codex worker dispatch.'
   printf '%s\n' "- Requested worker configuration: $requested_model / $requested_effort / fast and ultrafast off."
-  printf '%s\n' '- Do not invoke codex-worker-guide, spawn sub-agents, or call codex exec.'
+  printf '%s\n' '- Do not invoke codex-worker, spawn sub-agents, or call codex exec.'
   printf '%s\n' '- Work only in the assigned worktree and owned files.'
   printf '%s\n' '- Do not commit, push, merge, edit PR metadata, or access secrets; the parent does those,'
   printf '%s\n' '  overriding any AGENTS.md rule that committing and pushing are part of finishing.'
@@ -307,7 +307,7 @@ fi
 
 set +e
 if [[ "$mode" == start ]]; then
-  env CODEX_WORKER_GUIDE_DEPTH=1 "$codex_bin" exec \
+  env CODEX_WORKER_DEPTH=1 "$codex_bin" exec \
     --strict-config \
     --ignore-user-config \
     -m "$requested_model" \
@@ -324,7 +324,7 @@ if [[ "$mode" == start ]]; then
 else
   (
     cd "$repo"
-    exec env CODEX_WORKER_GUIDE_DEPTH=1 "$codex_bin" exec resume \
+    exec env CODEX_WORKER_DEPTH=1 "$codex_bin" exec resume \
       --strict-config \
       --ignore-user-config \
       -m "$requested_model" \
