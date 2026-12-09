@@ -13,7 +13,7 @@ Usage:
 
 Defaults:
   M, E     agy's own configured model and effort (nothing passed)
-  MODE     agy's configured agent mode; one of auto, accept-edits, plan
+  MODE     agy's configured agent mode (auto by default); otherwise accept-edits or plan
   DUR      30m (agy --print-timeout; a cut-short run exits 3)
   RUN DIR  ~/.local/share/agy-worker/runs/<time>-<workspace-name>
 EOF
@@ -60,7 +60,13 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --model|--effort) [[ -n ${2:-} ]] || fail "$1 needs a value"; flags+=("$1" "$2"); shift 2 ;;
     --mode)
-      case "${2:-}" in auto|accept-edits|plan) flags+=(--mode "$2") ;; *) fail "--mode is auto, accept-edits or plan" ;; esac
+      # agy checks --mode auto before its headless sign-in loads the account's rollout flags, so it
+      # rejects auto and runs in an unnamed mode; with no --mode it applies the account's default.
+      case "${2:-}" in
+        accept-edits|plan) flags+=(--mode "$2") ;;
+        auto) fail "for auto pass no --mode: headless agy rejects --mode auto and applies its default (auto) only without it" ;;
+        *) fail "--mode is accept-edits or plan; pass none for agy's default" ;;
+      esac
       shift 2 ;;
     --timeout) [[ -n ${2:-} ]] || fail "--timeout needs a value"; timeout=$2; shift 2 ;;
     -*) fail "unknown option $1 (the runner passes no other agy flags)" ;;

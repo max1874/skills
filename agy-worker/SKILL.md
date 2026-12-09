@@ -40,12 +40,16 @@ table quotes the version read on 2026-12-07.
 
 ```bash
 "<skill-dir>/scripts/run_agy.sh" start [--model M] [--effort E] \
-  [--mode auto|accept-edits|plan] [--timeout 30m] <absolute-workspace> <task-file>
+  [--mode accept-edits|plan] [--timeout 30m] <absolute-workspace> <task-file>
 ```
 
 Model and effort are the user's exact values when given; otherwise pass
 nothing and agy uses its own configured defaults. `--mode plan` is for
-read-only work. agy decides tool permissions with its own rules; a command
+read-only work. For work that changes files, pass no `--mode`: agy then
+applies its configured default, which is auto. The runner refuses
+`--mode auto`, because headless agy checks that flag before its sign-in
+has loaded the account's settings, rejects it, and runs in an unnamed
+mode instead. agy decides tool permissions with its own rules; a command
 those rules make it ask about has no one to answer in a headless run, and the
 run ends at the timeout (exit 3).
 
