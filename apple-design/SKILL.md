@@ -10,8 +10,7 @@ floated above the tab bar, a 76 pt Thin numeral headlined the screen, and the wo
 was reported finished before a single screenshot was looked at. Memory of "how Apple
 apps look" is not a source; the HIG pages and Apple's own apps are.
 
-This skill makes an app correct for its platform. Correct alone is not the goal:
-use `/taste` alongside it for the product's own character.
+This skill makes an app correct for its platform.
 
 ## Sources, in order of authority
 
