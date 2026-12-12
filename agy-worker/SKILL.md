@@ -21,7 +21,7 @@ access:
 | Forbidden | How this skill keeps clear of it |
 |---|---|
 | (a) Using its entitlements or credentials, such as OAuth tokens, in other software | The runner never reads agy's files and strips `GEMINI_API_KEY`-style variables; you never open `~/.gemini` auth or token files, copy them, or pass them on |
-| (b) Modifying or bypassing the runtime, or using it as a raw model proxy for another agent loop | The runner refuses a wrapper script in place of the agy binary, passes no flags beyond model, effort, mode and timeout, and offers no streaming input; you give agy whole tasks that it carries out with its own tools, never one prompt per step of your own loop and never "just complete this text" |
+| (b) Modifying or bypassing the runtime, or using it as a raw model proxy for another agent loop | The runner refuses a wrapper script in place of the agy binary, passes no flags beyond model, effort and timeout, and offers no streaming input; you give agy whole tasks that it carries out with its own tools, never one prompt per step of your own loop and never "just complete this text" |
 | (c) Sharing, pooling, or reselling entitlements | Only the account agy is signed in to; never sign in as, switch to, or rotate other accounts |
 
 If the user asks for something on the forbidden side, say which clause it
@@ -40,18 +40,17 @@ table quotes the version read on 2026-12-07.
 
 ```bash
 "<skill-dir>/scripts/run_agy.sh" start [--model M] [--effort E] \
-  [--mode accept-edits|plan] [--timeout 30m] <absolute-workspace> <task-file>
+  [--timeout 30m] <absolute-workspace> <task-file>
 ```
 
 Model and effort are the user's exact values when given; otherwise pass
-nothing and agy uses its own configured defaults. `--mode plan` is for
-read-only work. For work that changes files, pass no `--mode`: agy then
-applies its configured default, which is auto. The runner refuses
-`--mode auto`, because headless agy checks that flag before its sign-in
-has loaded the account's settings, rejects it, and runs in an unnamed
-mode instead. agy decides tool permissions with its own rules; a command
-those rules make it ask about has no one to answer in a headless run, and the
-run ends at the timeout (exit 3).
+nothing and agy uses its own configured defaults. The runner passes no
+`--mode`, so agy runs in the account's default mode (auto). None of agy's
+modes makes a run read-only (`plan` only puts `/plan` in front of the task):
+for work that must not change files, say so in the task, run it in a
+disposable worktree, and check `git status` afterwards. agy decides tool
+permissions with its own rules; a command those rules make it ask about has
+no one to answer in a headless run, and the run ends at the timeout (exit 3).
 
 The runner refuses a nested call and a second run in the same workspace,
 naming which. It records `request.txt` (workspace,

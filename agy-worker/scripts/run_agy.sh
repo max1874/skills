@@ -7,13 +7,12 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  run_agy.sh start  [--model M] [--effort E] [--mode MODE] [--timeout DUR] <absolute-workspace> <task-file> [run-directory]
-  run_agy.sh resume [--model M] [--effort E] [--mode MODE] [--timeout DUR] <absolute-workspace> <conversation-id> <follow-up-file> [run-directory]
+  run_agy.sh start  [--model M] [--effort E] [--timeout DUR] <absolute-workspace> <task-file> [run-directory]
+  run_agy.sh resume [--model M] [--effort E] [--timeout DUR] <absolute-workspace> <conversation-id> <follow-up-file> [run-directory]
   run_agy.sh usage
 
 Defaults:
   M, E     agy's own configured model and effort (nothing passed)
-  MODE     agy's configured agent mode (auto by default); otherwise accept-edits or plan
   DUR      30m (agy --print-timeout; a cut-short run exits 3)
   RUN DIR  ~/.local/share/agy-worker/runs/<time>-<workspace-name>
 EOF
@@ -59,15 +58,6 @@ timeout=30m
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --model|--effort) [[ -n ${2:-} ]] || fail "$1 needs a value"; flags+=("$1" "$2"); shift 2 ;;
-    --mode)
-      # agy checks --mode auto before its headless sign-in loads the account's rollout flags, so it
-      # rejects auto and runs in an unnamed mode; with no --mode it applies the account's default.
-      case "${2:-}" in
-        accept-edits|plan) flags+=(--mode "$2") ;;
-        auto) fail "for auto pass no --mode: headless agy rejects --mode auto and applies its default (auto) only without it" ;;
-        *) fail "--mode is accept-edits or plan; pass none for agy's default" ;;
-      esac
-      shift 2 ;;
     --timeout) [[ -n ${2:-} ]] || fail "--timeout needs a value"; timeout=$2; shift 2 ;;
     -*) fail "unknown option $1 (the runner passes no other agy flags)" ;;
     *) break ;;
@@ -115,6 +105,9 @@ cp "$task" "$run/task.md"
   echo "quota before:"; quota | sed 's/^/  /'
 } >"$run/request.txt"
 
+# No --mode: agy then runs in the account's default mode (auto). None of its modes is read-only
+# (plan only prefixes /plan to the task), and headless agy rejects an explicit --mode auto because
+# it checks the flag before its sign-in loads the account's settings.
 set +e
 (cd "$workspace" && AGY_WORKER_DEPTH=1 "$agy_bin" -p "$(cat "$run/task.md")" --output-format json \
   --print-timeout "$timeout" ${flags[@]+"${flags[@]}"}) >"$run/result.json" 2>"$run/stderr.log"
