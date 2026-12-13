@@ -1,6 +1,6 @@
 ---
 name: x-agent-review
-description: "Cross-agent code review, run only when the user types /x-agent-review or $x-agent-review: the agent the user is in sends one change to the other two coding agents (from Claude Code: Codex and agy; from Codex: Claude Code and agy), which review it at the same time, read-only, each in its own disposable clone; the host then checks every finding in the code and reports. Never start it on your own initiative."
+description: "Cross-agent code review, run only when the user types /x-agent-review or $x-agent-review: the agent the user is in sends one change to the other two coding agents (from Claude Code: Codex and agy; from Codex: Claude Code and agy), which review it at the same time, each in its own disposable clone of the reviewed state; the host then checks every finding in the code and reports. Never start it on your own initiative."
 disable-model-invocation: true
 ---
 
@@ -53,19 +53,18 @@ its own catalog at `high`, and Claude Code and agy their own defaults.
 
 What the runner does:
 
-- copies the reviewed state into a clone per reviewer under
+- copies the reviewed state into a clone per reviewer, so each reads exactly
+  that state while the user goes on working, under
   `~/.local/share/x-agent-review/runs/<time>-<repo>-<pid>/`; uncommitted
   changes become a throwaway commit made through a copy of the index, so the
   user's files and index are never touched;
 - gives each reviewer the same prompt (`scripts/round-1.md`: findings at
   high, medium and low, each with how it happens, nothing it cannot say how it
-  happens, no style) and makes each read-only its own way: Codex with
-  `--sandbox read-only`; Claude Code with only Read, Grep, Glob and Bash and
-  permission mode `dontAsk`, so only Bash commands the user already allowed
-  run; agy through `run_agy.sh`, which has no read-only mode. The clone keeps
-  a reviewer's writes out of the user's tree only as long as it stays in its
-  own folder, so the runner also compares the user's repository before and
-  after the round;
+  happens, no style). The prompt tells them their work is the list and the
+  author makes the changes; nothing else restrains them. Each runs with full
+  permissions, as the user runs it: Codex with `danger-full-access` and
+  approval `never`, Claude Code with `bypassPermissions`, agy through
+  `run_agy.sh` in its default mode;
 - refuses to start inside a reviewer or a worker, and sets the markers that
   make this runner, `codex-worker` and `agy-worker` refuse inside the
   reviewers;
@@ -73,10 +72,7 @@ What the runner does:
   (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`) from the
   reviewers' environment, so each runs on its own sign-in;
 - deletes each clone after the round and prints, per reviewer, the status,
-  the time, the answer file, and `CHANGED FILES IN ITS COPY` when a reviewer
-  wrote anything, and `REPOSITORY CHANGED DURING THE REVIEW` when the user's
-  repository changed meanwhile (by them, another session, or a reviewer):
-  find out which, and tell the user either way.
+  the time and the answer file.
 
 ## 3. Check every finding
 

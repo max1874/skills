@@ -6,7 +6,7 @@ Check only this: whether each fix is right and complete, whether a fix brought a
 risk, and whether the other changes since round 1 carry a high or medium risk. Do not go back to
 old code you did not report in round 1, and report nothing low. For a finding that is still not
 fixed, give its round-1 number. Check the context before raising a doubt, as before, and use the
-same format. The same rules hold: read only, change nothing.
+same format.
 
 Repository: {{workspace}} (HEAD is the new state; the whole change is `git diff {{base}} HEAD`)
 

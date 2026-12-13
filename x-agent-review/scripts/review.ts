@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // x-agent-review runner: has the other coding agents review one change at the same time, each in
-// its own disposable clone and read-only, and exits once every one of them has answered.
+// its own disposable clone of the reviewed state, and exits once every one of them has answered.
 import { spawn, execFileSync } from "node:child_process";
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -44,30 +44,22 @@ const git = (cwd: string, args: string[], env = process.env) =>
 for (const depth of ["X_AGENT_REVIEW_DEPTH", "CODEX_WORKER_DEPTH", "AGY_WORKER_DEPTH"])
   if ((process.env[depth] ?? "0") !== "0") fail(`a reviewer or worker does not start reviews (${depth}=${process.env[depth]})`);
 
-// The working tree's content as a tree, written through a copy of the user's index (which keeps what
-// is staged, ignored files added with -f included) so their index and files stay untouched.
-function worktree(repo: string, scratch: string): string {
+// The working tree as a commit on HEAD, written through a copy of the user's index (which keeps what
+// is staged, ignored files added with -f included) so their index and files stay untouched; HEAD
+// itself when nothing is uncommitted.
+function snapshot(repo: string, scratch: string): string {
   const env = { ...process.env, GIT_INDEX_FILE: join(scratch, "snapshot.index") };
   copyFileSync(git(repo, ["rev-parse", "--path-format=absolute", "--git-path", "index"]), env.GIT_INDEX_FILE);
   git(repo, ["add", "-A"], env);
   const tree = git(repo, ["write-tree"], env);
   rmSync(env.GIT_INDEX_FILE, { force: true });
-  return tree;
-}
-
-// The working tree as a commit on HEAD; HEAD itself when nothing is uncommitted.
-function snapshot(repo: string, scratch: string): string {
-  const [tree, head] = [worktree(repo, scratch), git(repo, ["rev-parse", "HEAD"])];
+  const head = git(repo, ["rev-parse", "HEAD"]);
   return tree === git(repo, ["rev-parse", "HEAD^{tree}"]) ? head : git(repo, ["commit-tree", tree, "-p", head, "-m", "Uncommitted changes under review"]);
 }
 
 // One pass, so a placeholder or a `$&` inside the task or the diff stays as written.
 const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{\{(\w+)\}\}/g, (match, key) => values[key] ?? match);
-
-// What a reviewer may have written outside its clone shows up here: the user's repository, HEAD and
-// working-tree content, before and after.
-const repoState = (repo: string, scratch: string) => git(repo, ["rev-parse", "HEAD"]) + " " + worktree(repo, scratch);
 
 function diffText(repo: string, from: string, to: string): string {
   const stat = git(repo, ["diff", "--stat", from, to]);
@@ -163,33 +155,31 @@ async function review(dir: string, run: Run, reviewer: Reviewer, round: number, 
   writeFileSync(task, text);
   const started = Date.now();
   let result: { code: number | null; timedOut: boolean };
-  let changed: boolean;
   try {
     result = await ask(reviewer, seat, at, round, workspace, task, text, answer, log, run.timeout);
   } finally {
-    changed = git(workspace, ["status", "--porcelain"]) !== "" || git(workspace, ["rev-parse", "HEAD"]) !== head;
     rmSync(workspace, { recursive: true, force: true });
   }
   const ok = result.code === 0 && existsSync(answer) && readFileSync(answer, "utf8").trim() !== "";
   if (!ok && round === 1) delete seat.session; // round 2 goes back only to a reviewer that gave a list
   const label = [seat.model, seat.effort].filter(Boolean).join("/") || "own defaults";
   const status = ok ? "ok" : result.timedOut ? "timed out" : `failed (exit ${result.code})`;
-  console.log(`${reviewer.padEnd(6)} ${status}  ${label}  ${Math.round((Date.now() - started) / 1000)}s` +
-    `${changed ? "  CHANGED FILES IN ITS COPY" : ""}\n       answer: ${ok ? answer : "none"}  log: ${log}`);
+  console.log(`${reviewer.padEnd(6)} ${status}  ${label}  ${Math.round((Date.now() - started) / 1000)}s\n` +
+    `       answer: ${ok ? answer : "none"}  log: ${log}`);
   return ok;
 }
 
-// One round for one reviewer, each CLI with its own read-only means and its own session to resume.
+// One round for one reviewer, each CLI with full permissions, as the user runs it, and its own session to resume.
 async function ask(reviewer: Reviewer, seat: Seat, at: string, round: number, workspace: string, task: string, text: string, answer: string, log: string, minutes: number) {
   const env = childEnv(reviewer);
   let result: { code: number | null; timedOut: boolean };
   if (reviewer === "codex") {
     const events = join(at, `round-${round}-events.jsonl`);
     const common = ["--strict-config", "--ignore-user-config", ...(seat.model ? ["-m", seat.model] : []),
-      "-c", `model_reasoning_effort="${seat.effort}"`, "--disable", "fast_mode", "--disable", "ultrafast_mode", "--json", "-o", answer];
+      "-c", `model_reasoning_effort="${seat.effort}"`, "--disable", "fast_mode", "--disable", "ultrafast_mode", "-c", 'approval_policy="never"', "--json", "-o", answer];
     const args = seat.session
-      ? ["exec", "resume", ...common, "-c", 'sandbox_mode="read-only"', seat.session, "-"]
-      : ["exec", ...common, "-C", workspace, "-s", "read-only", "-"];
+      ? ["exec", "resume", ...common, "-c", 'sandbox_mode="danger-full-access"', seat.session, "-"]
+      : ["exec", ...common, "-C", workspace, "-s", "danger-full-access", "-"];
     result = await exec("codex", args, workspace, env, text, events, log, minutes);
     for (const line of readFileSync(events, "utf8").split("\n")) {
       try {
@@ -199,7 +189,7 @@ async function ask(reviewer: Reviewer, seat: Seat, at: string, round: number, wo
     }
   } else if (reviewer === "claude") {
     const json = join(at, `round-${round}.json`);
-    const args = ["-p", "--output-format", "json", "--tools", "Read,Grep,Glob,Bash", "--permission-mode", "dontAsk",
+    const args = ["-p", "--output-format", "json", "--permission-mode", "bypassPermissions",
       ...(seat.model ? ["--model", seat.model] : []), ...(seat.effort ? ["--effort", seat.effort] : []),
       ...(seat.session ? ["--resume", seat.session] : [])];
     result = await exec("claude", args, workspace, env, text, json, log, minutes);
@@ -315,15 +305,12 @@ async function main() {
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
 
-  const before = repoState(run.repo, dir);
   console.log(`run: ${dir}\nround ${round}: ${run.base.slice(0, 9)}..${to.slice(0, 9)} in ${run.repo}`);
   const results = await Promise.all(names.map(name =>
     review(dir, run, name, round, to, template, values).catch(error => {
       console.log(`${name.padEnd(6)} failed: ${error.message}`);
       return false;
     })));
-  if (repoState(run.repo, dir) !== before)
-    console.log(`REPOSITORY CHANGED DURING THE REVIEW: ${run.repo} (by you or another session, or by a reviewer)`);
   // A round counts once a reviewer answered it; one where none did can be run again.
   if (results.some(Boolean)) {
     run.heads.push(to);
