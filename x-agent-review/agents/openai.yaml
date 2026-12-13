@@ -1,0 +1,7 @@
+interface:
+  display_name: "X-Agent Review"
+  short_description: "Have the other coding agents review a change"
+  default_prompt: "Use $x-agent-review to have the other agents review this change."
+
+policy:
+  allow_implicit_invocation: false
