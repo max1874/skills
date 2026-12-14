@@ -1,6 +1,6 @@
 ---
 name: x-agent-review
-description: "Cross-agent code review, run only when the user types /x-agent-review or $x-agent-review: the agent the user is in sends one change to the other two coding agents (from Claude Code: Codex and agy; from Codex: Claude Code and agy), which review it at the same time, each in its own disposable clone of the reviewed state; the host then checks every finding in the code and reports. Never start it on your own initiative."
+description: "Cross-agent code review, run only when the user asks for it by name (/x-agent-review, $x-agent-review): the agent the user is in sends one change to the other two coding agents (from Claude Code: Codex and agy; from Codex: Claude Code and agy; from agy: Claude Code and Codex), which review it at the same time, each in its own disposable clone of the reviewed state; the host then checks every finding in the code and reports. Never start it on your own initiative: when you are about to use it and the user has not named it, ask the user first."
 disable-model-invocation: true
 ---
 
@@ -12,16 +12,18 @@ already reviewed (three medium, two low; the author had found one). This
 skill gets those readings without leaving the agent the user is in.
 
 It runs only when the user asks for it by name. `disable-model-invocation`
-keeps Claude Code from loading it, and `policy.allow_implicit_invocation:
-false` in `agents/openai.yaml` keeps Codex from it.
+keeps Claude Code and agy from loading it, and
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml` keeps Codex
+from it.
 
-| Host (where the user typed it) | Reviewers |
+| Host (where the user asked for it) | Reviewers |
 |---|---|
 | Claude Code | Codex and agy |
 | Codex | Claude Code and agy |
+| agy | Claude Code and Codex |
 
-agy only reviews: it goes through the `agy-worker` skill's runner, which must
-sit beside this skill (the runner refuses agy otherwise).
+agy reviews through the `agy-worker` skill's runner, which must sit beside
+this skill (the runner refuses agy otherwise).
 
 ## 1. Fix what is reviewed and why
 
@@ -38,8 +40,8 @@ sit beside this skill (the runner refuses agy otherwise).
 
 Run the runner in this skill's directory as a background task where the host
 has one; it exits once every reviewer has answered, so do not poll. It needs
-the network and write access to the other agents' own state folders, so in
-Codex run it outside the sandbox.
+the network, `ps` and write access to the other agents' own state folders, so
+in Codex and agy run it outside the sandbox.
 
 ```bash
 node "<skill-dir>/scripts/review.ts" start [--task FILE] [--reviewers a,b] \
@@ -68,7 +70,7 @@ What the runner does:
 - refuses to start inside a reviewer or a worker, and sets the markers that
   make this runner, `codex-worker` and `agy-worker` refuse inside the
   reviewers;
-- removes Claude Code and Codex session markers and metered API keys
+- removes Claude Code, Codex and agy session markers and metered API keys
   (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`) from the
   reviewers' environment, so each runs on its own sign-in;
 - deletes each clone after the round and prints, per reviewer, the status,

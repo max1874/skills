@@ -88,7 +88,7 @@ function findHost(): Reviewer | undefined {
     for (let pid = process.ppid; pid > 1;) {
       const [parent, ...command] = execFileSync("ps", ["-o", "ppid=,comm=", "-p", String(pid)], { encoding: "utf8" }).trim().split(/\s+/);
       const name = basename(command.join(" "));
-      if (name === "claude" || name === "codex") return name;
+      if (all.includes(name as Reviewer)) return name as Reviewer;
       pid = Number(parent);
     }
   } catch {}
@@ -99,7 +99,7 @@ function findHost(): Reviewer | undefined {
 function childEnv(reviewer: Reviewer): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env))
-    if (!/^(CLAUDECODE|CLAUDE_(?!CONFIG_DIR$).*|CODEX_THREAD_ID|CODEX_TOOL_CALL_ID|ANTHROPIC_API_KEY|OPENAI_API_KEY|CODEX_API_KEY)$/.test(key)) env[key] = value;
+    if (!/^(CLAUDECODE|CLAUDE_(?!CONFIG_DIR$).*|CODEX_THREAD_ID|CODEX_TOOL_CALL_ID|ANTIGRAVITY_.*|ANTHROPIC_API_KEY|OPENAI_API_KEY|CODEX_API_KEY)$/.test(key)) env[key] = value;
   env.X_AGENT_REVIEW_DEPTH = "1";
   env.CODEX_WORKER_DEPTH = "1";
   if (reviewer !== "agy") env.AGY_WORKER_DEPTH = "1"; // run_agy.sh sets it for agy itself
@@ -236,7 +236,7 @@ async function main() {
     const [repo, target] = positional;
     if (!repo?.startsWith("/") || !existsSync(repo) || positional.length > 2) fail("give an absolute repository path and at most one revision or range");
 
-    const host = options.reviewers ? undefined : findHost() ?? fail("cannot tell whether Claude Code or Codex runs this; pass --reviewers");
+    const host = options.reviewers ? undefined : findHost() ?? fail("cannot tell whether Claude Code, Codex or agy runs this; pass --reviewers");
     const names = options.reviewers?.at(-1)?.split(",") ?? all.filter(r => r !== host);
     if (!names.length || names.some(n => !all.includes(n as Reviewer)) || new Set(names).size !== names.length) fail(`--reviewers takes distinct names from ${all.join(", ")}`);
     if (names.includes("agy") && !existsSync(agyRunner)) fail(`agy reviews only through the agy-worker skill, not found at ${agyRunner}`);
