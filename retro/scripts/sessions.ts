@@ -1,26 +1,30 @@
 #!/usr/bin/env node
-const usage = `Read Claude Code and Codex session logs as plain dialogue (user and assistant text; tool calls with --tools).
+const usage = `Read Claude Code, Codex and agy session logs as plain dialogue (user and assistant text; tool calls with --tools).
 
 Usage:
   node sessions.ts list [--since 7d] [--until WHEN]     (comp: context compactions in the window)
   node sessions.ts dump --codex <thread name, substring or id prefix> [--since WHEN] [--tools] [--out FILE]
   node sessions.ts dump --claude <session id prefix or jsonl path> [--since WHEN] [--tools] [--out FILE]
+  node sessions.ts dump --agy <title, substring, id prefix or jsonl path> [--since WHEN] [--tools] [--out FILE]
 
   WHEN is 7d, 36h, 2026-10-01 or 2026-10-01T08:00 (local time).
   --tools adds each tool call as one line between the messages: the tool, its main argument, the start of its result.
   Besides what the person typed, dump shows [choice] (their answers in a question dialog) and, for Codex, [goal]
-  (a goal they set, paused or cleared). An id prefix that matches several Codex threads is refused with the list.
+  (a goal they set, paused or cleared). An id prefix that matches several threads is refused with the list.
 
 Where the logs live:
   Claude Code  ~/.claude/projects/<cwd slug>/<session id>.jsonl
   Codex        ~/.codex/sessions/YYYY/MM/DD/rollout-<ts>-<thread id>[_<fork>].jsonl
                ~/.codex/session_index.jsonl maps thread id to thread_name
+  agy          ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript.jsonl
+               ~/.gemini/antigravity-cli/conversation_summaries.db and history.jsonl supply titles and session kind
 
-Needs Node.js 22.18+. Other scripts can import the readers (claudeSessions, codexSessions) instead of running it.
+Needs Node.js 22.18+. Other scripts can import the readers (claudeSessions, codexSessions, agySessions) instead of running it.
 `;
 import { closeSync, globSync, openSync, readSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -47,6 +51,10 @@ const home = homedir();
 const claudeRoot = join(home, ".claude", "projects");
 const codexRoot = join(home, ".codex", "sessions");
 const codexIndex = join(home, ".codex", "session_index.jsonl");
+const agyRoot = join(home, ".gemini", "antigravity-cli");
+const agyBrain = join(agyRoot, "brain");
+const agyDb = join(agyRoot, "conversation_summaries.db");
+const agyHistory = join(agyRoot, "history.jsonl");
 
 function fail(message: string, code = 1): never {
   console.error(message);
@@ -124,7 +132,7 @@ const oneLine = (s: string, n: number) => {
   const t = s.replace(/\s+/g, " ").trim();
   return chars(t) <= n ? t : `${head(t, n)}…`;
 };
-const mainArgs = ["command", "cmd", "file_path", "path", "pattern", "url", "query", "description"];
+const mainArgs = ["command", "commandline", "cmd", "file_path", "path", "pattern", "url", "query", "prompt", "description"];
 const outputText = (c: unknown): string =>
   typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => (isObject(x) ? outputText(x.text ?? x.content) : "")).join(" ") : "";
 
@@ -134,7 +142,13 @@ function toolLog(msgs: Msg[]) {
   return {
     call(id: string, ts: number, name: string, input: unknown) {
       const args = (typeof input === "string" && record(input)) || input;
-      const arg = isObject(args) ? mainArgs.map((k) => args[k]).find((v) => typeof v === "string") ?? JSON.stringify(args) : String(args ?? "");
+      let arg: string;
+      if (isObject(args)) {
+        const byLower = new Map(Object.entries(args).map(([k, v]) => [k.toLowerCase(), v]));
+        arg = mainArgs.map((k) => byLower.get(k)).find((v): v is string => typeof v === "string") ?? JSON.stringify(args);
+      } else {
+        arg = String(args ?? "");
+      }
       const m = { ts, role: "tool", text: `${name} ${oneLine(arg, 300)}` };
       msgs.push(m);
       open.set(id, m);
@@ -292,6 +306,156 @@ export function* codexSessions(w: Window, paths = globSync(join(codexRoot, "*", 
   }
 }
 
+// --- agy (Antigravity CLI) ---------------------------------------------------
+
+type AgySummary = { title: string; ws: string; subagent: boolean; agent: string };
+
+function agyMeta() {
+  const summaries = new Map<string, AgySummary>();
+  try {
+    const db = new DatabaseSync(agyDb, { readOnly: true });
+    try {
+      const rows = db.prepare(
+        "SELECT conversation_id, title, workspace_uris, parent_conversation_id, nesting_depth, agent_name FROM conversation_summaries",
+      ).all() as Json[];
+      for (const r of rows) {
+        const uris = typeof r.workspace_uris === "string" ? parse(r.workspace_uris) : undefined;
+        const first = Array.isArray(uris) && typeof uris[0] === "string" ? uris[0] : "";
+        const ws = first.startsWith("file://") ? decodeURIComponent(first.slice("file://".length)).replaceAll(home, "~") : "";
+        summaries.set(String(r.conversation_id), {
+          title: strip(String(r.title ?? "")),
+          ws,
+          subagent: Number(r.nesting_depth ?? 0) > 0 || Boolean(r.parent_conversation_id),
+          agent: strip(String(r.agent_name ?? "")),
+        });
+      }
+    } finally {
+      db.close();
+    }
+  } catch {
+    // agy may not be installed or readable in a restricted environment
+  }
+  const histIds = new Set<string>(), histWs = new Map<string, string>();
+  try {
+    for (const line of lines(agyHistory)) {
+      const d = record(line);
+      if (typeof d?.conversationId === "string") {
+        histIds.add(d.conversationId);
+        if (typeof d.workspace === "string" && !histWs.has(d.conversationId)) histWs.set(d.conversationId, d.workspace);
+      }
+    }
+  } catch {
+    // ignore missing or unreadable history.jsonl
+  }
+  return { summaries, histIds, histWs };
+}
+
+const agyRequest = /<USER_REQUEST>\r?\n?([\s\S]*?)\r?\n?<\/USER_REQUEST>/;
+const agyUserText = (raw: string) => strip(agyRequest.exec(raw)?.[1] ?? raw);
+const agyCleanOutput = (raw: string) => strip(raw.replace(/^(?:(?:Created|Completed) At:[^\n]*\r?\n)+/, ""));
+
+function agyUnwrapArgs(args: unknown): unknown {
+  if (!isObject(args)) return args;
+  const out: Json = {};
+  for (const [k, v] of Object.entries(args)) {
+    if (typeof v === "string" && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("[") && v.endsWith("]")) || (v.startsWith("{") && v.endsWith("}")))) {
+      const parsed = parse(v);
+      out[k] = parsed !== undefined ? parsed : v;
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function agyAskQuestions(args: unknown): string[] {
+  if (!isObject(args) || !Array.isArray(args.questions)) return [];
+  return args.questions.filter(isObject).map((q) => strip(String(q.question ?? ""))).filter(Boolean);
+}
+
+function agyChoices(questions: string[], output: string): string | undefined {
+  const pairs: [string, string][] = [];
+  for (const part of output.split(/(?=^A\d+:)/m)) {
+    const m = /^A(\d+):\s*([\s\S]*)$/.exec(part);
+    if (!m) continue;
+    const idx = Number(m[1]) - 1;
+    pairs.push([questions[idx] ?? `Q${idx + 1}`, strip(m[2] ?? "")]);
+  }
+  return pairs.length ? choices(pairs) : undefined;
+}
+
+/** Every session under ~/.gemini/antigravity-cli/brain, or only the given transcript.jsonl files. */
+export function* agySessions(w: Window, paths?: string[]) {
+  let files = paths;
+  if (!files) {
+    try {
+      files = globSync(join(agyBrain, "*", ".system_generated", "logs", "transcript.jsonl")).sort();
+    } catch {
+      return;
+    }
+  }
+  const { summaries, histIds, histWs } = agyMeta();
+  for (const path of files) {
+    try {
+      if (stale(path, w)) continue;
+    } catch {
+      continue;
+    }
+    const sid = basename(dirname(dirname(dirname(path))));
+    const m = summaries.get(sid);
+    const kind: Session["kind"] = m?.subagent ? "subagent" : histIds.has(sid) ? "interactive" : "exec";
+    const ws = m?.ws || histWs.get(sid)?.replaceAll(home, "~") || "";
+    const name = m?.title || ws || m?.agent || sid.slice(0, 8);
+    const s: Session = { host: "agy", sid, name, path, kind, msgs: [], compactions: 0, hidden: new Map() };
+    const log = withTools ? toolLog(s.msgs) : undefined;
+    const pending: { key?: string; qs?: string[] }[] = [];
+    let seq = 0;
+    for (const line of lines(path)) {
+      const d = record(line);
+      if (!d) continue;
+      const ts = parseTs(d.created_at);
+      if (!inWindow(ts, w)) continue;
+      if (d.type === "CHECKPOINT") {
+        s.compactions++;
+        continue;
+      }
+      if (d.type === "USER_INPUT") {
+        const raw = typeof d.content === "string" ? d.content : "";
+        if (d.source === "USER_EXPLICIT") {
+          const text = agyUserText(raw);
+          if (text) s.msgs.push({ ts, role: "user", text });
+          else if (strip(raw)) hide(s, strip(raw));
+        } else if (strip(raw)) {
+          hide(s, strip(raw));
+        }
+      } else if (d.type === "PLANNER_RESPONSE") {
+        const text = typeof d.content === "string" ? strip(d.content) : "";
+        if (text) s.msgs.push({ ts, role: "assistant", text });
+        if (Array.isArray(d.tool_calls)) {
+          for (const tc of d.tool_calls.filter(isObject)) {
+            const tname = String(tc.name ?? ""), targs = agyUnwrapArgs(tc.args);
+            const qs = tname === "ask_question" ? agyAskQuestions(targs) : undefined;
+            const key = log ? String(++seq) : undefined;
+            if (log && key) log.call(key, ts, tname, targs);
+            pending.push({ key, qs });
+          }
+        }
+      } else if (d.type === "GENERIC") {
+        const p = pending.shift();
+        const out = typeof d.content === "string" ? agyCleanOutput(d.content) : "";
+        if (p?.qs) {
+          const ch = agyChoices(p.qs, out);
+          if (ch) s.msgs.push({ ts, role: "choice", text: ch });
+        }
+        if (log && p?.key) log.result(p.key, out, d.status === "ERROR");
+      }
+    }
+    if (!s.msgs.length) continue;
+    s.msgs.sort(byTime);
+    yield s;
+  }
+}
+
 // --- CLI ---------------------------------------------------------------------
 
 /** [thread id, name] of the threads a name, id prefix or name substring picks. */
@@ -305,6 +469,19 @@ function findCodex(key: string) {
 function findClaude(key: string) {
   if (statSync(key, { throwIfNoEntry: false })?.isFile()) return [key];
   return globSync(join(claudeRoot, "*", `${key}*.jsonl`)).sort();
+}
+
+function findAgy(key: string): [string, string, string][] {
+  if (statSync(key, { throwIfNoEntry: false })?.isFile()) return [[basename(dirname(dirname(dirname(key)))), key, key]];
+  const { summaries } = agyMeta();
+  const all = globSync(join(agyBrain, "*", ".system_generated", "logs", "transcript.jsonl")).sort().map((path): [string, string, string] => {
+    const sid = basename(dirname(dirname(dirname(path))));
+    const m = summaries.get(sid);
+    return [sid, m?.title || m?.ws || sid.slice(0, 8), path];
+  });
+  let found = all.filter(([id, name]) => name === key || id.startsWith(key));
+  if (!found.length) found = all.filter(([, name]) => name.includes(key));
+  return found;
 }
 
 function dumpMarkdown(sessions: Session[], maxChars = 6000) {
@@ -321,13 +498,13 @@ function dumpMarkdown(sessions: Session[], maxChars = 6000) {
 
 const commands = {
   list: { since: { type: "string", default: "7d" }, until: { type: "string" } },
-  dump: { codex: { type: "string" }, claude: { type: "string" }, since: { type: "string" }, out: { type: "string" }, tools: { type: "boolean" } },
+  dump: { codex: { type: "string" }, claude: { type: "string" }, agy: { type: "string" }, since: { type: "string" }, out: { type: "string" }, tools: { type: "boolean" } },
 } as const;
 
 function main([cmd, ...args]: string[]) {
   if (cmd === "-h" || cmd === "--help") console.log(usage), process.exit(0);
   if (cmd !== "list" && cmd !== "dump") fail(usage, 2);
-  let opt: Partial<Record<"since" | "until" | "codex" | "claude" | "out", string>> & { help?: boolean; tools?: boolean };
+  let opt: Partial<Record<"since" | "until" | "codex" | "claude" | "agy" | "out", string>> & { help?: boolean; tools?: boolean };
   try {
     opt = parseArgs({ args, options: { ...commands[cmd], help: { type: "boolean", short: "h" } } }).values;
   } catch (e) {
@@ -340,7 +517,7 @@ function main([cmd, ...args]: string[]) {
   if (cmd === "list") {
     const w = { since, until: opt.until ? parseSince(opt.until) : undefined };
     const rows: [number, string, string, string, string, string, number, number, number][] = [];
-    for (const s of [claudeSessions(w), codexSessions(w)].values().flatMap((it) => it)) {
+    for (const s of [claudeSessions(w), codexSessions(w), agySessions(w)].values().flatMap((it) => it)) {
       const user = s.msgs.filter((m) => m.role === "user").length;
       const first = s.msgs[0]!.ts, last = s.msgs.at(-1)!.ts;
       rows.push([first, s.host, s.name, s.sid.slice(0, 8), local(first), local(last), user, s.msgs.length - user, s.compactions]);
@@ -367,8 +544,13 @@ function main([cmd, ...args]: string[]) {
     const paths = findClaude(opt.claude);
     if (!paths.length) fail(`no Claude session matches '${opt.claude}'`);
     sessions = [...claudeSessions(w, paths)];
+  } else if (opt.agy) {
+    const found = findAgy(opt.agy);
+    if (!found.length) fail(`no agy session matches '${opt.agy}'`);
+    if (found.length > 1) fail(`'${opt.agy}' matches ${found.length} agy sessions; give more of the id:\n${found.map(([id, name]) => `  ${id}  ${name}`).join("\n")}`);
+    sessions = [...agySessions(w, [found[0]![2]])];
   } else {
-    fail(`dump needs --codex or --claude\n\n${usage}`, 2);
+    fail(`dump needs --codex, --claude or --agy\n\n${usage}`, 2);
   }
   const md = dumpMarkdown(sessions);
   if (opt.out) {
