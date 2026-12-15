@@ -16,6 +16,10 @@ filt() { grep -viE "$NOISE" || true; }
 sec()  { printf '\n\033[1m[%s] %s\033[0m\n' "$1" "$2"; }
 none() { echo "  ✓ none"; }
 
+# Never descend into other apps' sandbox containers: reading inside them makes macOS ask
+# "<terminal> would like to access data from other apps". Section 9 matches their names without entering them.
+lib() { find ~/Library \( -path "$HOME/Library/Containers" -o -path "$HOME/Library/Group Containers" \) -prune -o "$@" -print; }
+
 RE="$APPKW|$VENKW"
 [ -n "$BIDPRE" ] && RE="$RE|$BIDPRE"
 
@@ -24,10 +28,10 @@ sec 1 "/Applications and the app itself"
   find ~/Applications /Applications -maxdepth 2 -iname "*${APPKW}*" 2>/dev/null; } | filt | sort -u | grep . || none
 
 sec 2 "All of ~/Library (app name root)"
-find ~/Library -maxdepth 5 -iname "*${APPKW}*" 2>/dev/null | filt | grep . || none
+lib -maxdepth 5 -iname "*${APPKW}*" 2>/dev/null | filt | grep . || none
 
 sec 3 "All of ~/Library (vendor root) ★ AppCleaner's blind spot"
-find ~/Library -maxdepth 5 -iname "*${VENKW}*" 2>/dev/null | filt | grep . || none
+lib -maxdepth 5 -iname "*${VENKW}*" 2>/dev/null | filt | grep . || none
 
 sec 4 "LaunchAgents / LaunchDaemons"
 { ls ~/Library/LaunchAgents /Library/LaunchAgents /Library/LaunchDaemons 2>/dev/null | grep -iE "$RE"; } | filt | grep . || none
@@ -53,9 +57,8 @@ sec 10 "defaults domains / install receipts"
 { defaults domains 2>/dev/null | tr ',' '\n' | grep -iE "$RE"; ls /var/db/receipts 2>/dev/null | grep -iE "$RE"; } | filt | grep . || none
 
 sec 11 "Home dotfiles / CLI"
-find ~ -maxdepth 5 -iname "*${APPKW}*" \
-     -not -path "*/Library/*" -not -path "*/.Trash/*" -not -path "*/Desktop/*" \
-     -not -path "*/node_modules/*" -not -path "*/.git/*" 2>/dev/null | filt | grep . || none
+find ~ \( -path "$HOME/Library" -o -path "$HOME/.Trash" -o -path "$HOME/Desktop" \
+     -o -name node_modules -o -name .git \) -prune -o -maxdepth 5 -iname "*${APPKW}*" -print 2>/dev/null | filt | grep . || none
 
 sec 12 "Agent ecosystem injection ★ no tool checks this"
 for d in ~/.claude/skills ~/.agents/skills ~/.grok/skills ~/.codex/skills ~/.cursor ~/.gemini ~/.opencode ~/.local/bin ~/.local/share ~/.config; do
@@ -66,7 +69,7 @@ sec 13 "Shell config pollution"
 grep -nE "$RE" ~/.zshrc ~/.zshenv ~/.zprofile ~/.bash_profile ~/.bashrc 2>/dev/null | filt | grep . || none
 
 sec 14 "Keystone-style self-reinstalling updaters ★ key (lists only those belonging to this target)"
-find ~/Library -maxdepth 5 \( -name "ksadmin" -o -name "ksinstall" -o -iname "*SoftwareUpdate*.bundle" \) 2>/dev/null \
+lib -maxdepth 5 \( -name "ksadmin" -o -name "ksinstall" -o -iname "*SoftwareUpdate*.bundle" \) 2>/dev/null \
   | grep -iE "$RE" | filt | grep . || {
     none
     echo "  (Note: other apps' Keystone updaters on this system are out of scope here; to see them all:"
