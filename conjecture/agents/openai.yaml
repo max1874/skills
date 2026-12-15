@@ -1,0 +1,7 @@
+interface:
+  display_name: "Conjecture"
+  short_description: "Explore an extreme goal, recompute every claim, let the user pick"
+  default_prompt: "Use $conjecture to explore how far this could really go."
+
+policy:
+  allow_implicit_invocation: false
