@@ -30,6 +30,10 @@ N. [high|medium|low] path:line — the problem
    How it happens: …
    Consequence and places of the same kind: …
 
+After the list (or "No findings."), add a brief "Not covered:" note only when something material
+could not be checked from the code alone (e.g. unexercised runtime paths, external behaviour, or
+production-only state).
+
 Repository: {{workspace}} (HEAD is the state under review; the change is `git diff {{base}} HEAD`)
 
 What the change is for:
