@@ -47,6 +47,10 @@ A band that turns over: work in the ring's cross-section, `q = vec2(length(p.xy)
 by `atan(p.y, p.x) * .5` for one half twist, or `* 1.` for a full one. With a full twist the two faces stay
 separate, so `sign(q.y)` can give each its own colour.
 
+A line drawn in space: write it as `vec3 at(float t)`, take the nearest of about 20 points, then slide to the
+closest one with a few steps of `t += dot(p - c, d) / dot(d, d)` (`c` the point, `d` the derivative at `t`).
+Straight pieces show facets. `t` also gives the colour along the line. Keep crossing parts apart in z.
+
 ## Materials
 
 | Constructor | Looks like | Notes |

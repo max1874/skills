@@ -47,7 +47,12 @@ for the functions, and start from the files in `examples/`.
 I draft icon.glsl -o <tmp>/r1 --beside <tmp>/rivals --keep <current icon.png>
 ```
 
-Look at the sheet yourself before the user does, and fix or replace what fails:
+Aim for **one large, simple form in clean, light colour**: something a person could draw from memory. Most weak
+rounds are small, dark, or assembled from several parts. A form the user has passed over before, for any app,
+does not come back in a new colour.
+
+Draft more than you show. Look at the sheet yourself before the user does, fix or replace what fails, and show
+only what you would ship, even if that is one or two:
 
 - **Says something else.** Name the first thing each looks like. A tofu block, a burger, a play button, another
   company's mark: change it.
@@ -67,7 +72,8 @@ Show the sheet with one line per variant (what it is, its weakness) and one reco
 - Keep the picture the user liked in every later sheet with `--keep`, so that both of you can see whether the
   new one is better. If it is not, go back to the old one and say so.
 - Change one thing per variant: form, or material, or colour, or backdrop.
-- Two rejections in a row mean the idea is wrong, not the finish. Return to step 3 with other forms.
+- "None of them" means the ideas are wrong, not the finish. Put the sheet beside the chart and any icon the user
+  did like, say what is missing, and return to step 3 with other forms.
 - "Which do you like?" gets one answer with reasons, and its faults.
 
 ## 5. Finish
