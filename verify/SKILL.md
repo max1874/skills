@@ -1,11 +1,11 @@
 ---
 name: verify
-description: Verifies a change by using the running product the way a person would, on iPhone (simulator), Mac, the web, the command line or a service. Lists what the change touches from the code, runs that exact code on safe data, uses each item, reads the result back, tries to break it, and reports what was seen and what was not tried. Use before committing or shipping a change to what a product does or shows, before asking the user to try it, and when the user asks "did you test it" ("验证了吗", "你自己用过吗", "模拟器测试过了吗").
+description: Verifies a change by using the running product the way a person would, on iPhone (simulator), Mac, the web, the command line or a service. Lists what the change touches from the code, runs that exact code on safe data, uses each item, reads the result back, tries to break it, and reports what was seen and what was not tried. Use once when a change to what a product does or shows is finished, before it is merged or shipped or the user is asked to try it, not at every commit, and when the user asks "did you test it" ("验证了吗", "你自己用过吗", "模拟器测试过了吗").
 ---
 
 # Verify by using it
 
-The user is the last check, never the first.
+The user is the last check, never the first. Run this once per finished piece of work, not at every commit.
 
 **Skip it, in one line, when nothing that runs has changed**: documents, notes, comments, tests alone, or a change this skill already covered in this session. Tests, type checks and a successful build are not verification and do not replace it.
 
