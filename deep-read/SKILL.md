@@ -83,9 +83,11 @@ With everything read, step back from the details and answer:
 
 Write in paragraphs, not fragments. Where the author's own sentence says it best, quote it with its line number.
 
-### Step 4: Independent reading, then compare
+### Step 4: Independent reading, then compare (conversations and decisions only)
 
-After the notes are written and before replying, start a subagent that reads the same `read.txt` from the start. **It must not read the notes**, and it is not told your conclusions. Do this for every source.
+Do this when several people speak in the source, or when the user will base a decision on it. Otherwise skip to the next step and say in the verification note that there was no independent reading.
+
+After the notes are written and before replying, start a subagent that reads the same `read.txt` from the start. **It must not read the notes**, and it is not told your conclusions.
 Its job is not to find errors but to understand the source on its own:
 
 - Read every line following the chunk plan and report the coverage.
@@ -123,7 +125,7 @@ Read: <file>, <N> lines, <K> chunks (<line ranges>).
   3. The substance, by theme: the arguments, methods, examples and numbers worth keeping, each with line numbers. For a dense source this is the bulk of the reply; the main point alone is not a reading. This holds when notes already exist: reply from them instead of pointing at them.
   4. Worth taking away, and what it means for the user: only what genuinely relates.
   5. Worth watching: only when something affects understanding or a decision; otherwise omit.
-  6. One closing line: lines read; what the independent reading added (only what changed the understanding).
+  6. One closing line: lines read; what the independent reading added, if there was one (only what changed the understanding).
 
 ## Don't
 

@@ -43,7 +43,7 @@ Hand an agent a 3-hour transcript and it will usually read part of it — a sing
 2. The agent reads every chunk in order, itself — no subagent summaries, no sampling.
 3. Notes are written after each chunk, so progress survives context compaction.
 4. Once every line is read, the notes open with **what it is saying**: the main point, how the parts build it, where it is strong or weak, and what is worth taking away. How hard to fact-check depends on the kind of source: a speech is read for its meaning, a market call for its evidence. The notes end with a coverage line (file, line count, each chunk's range).
-5. A second agent reads the source from scratch without seeing the notes and writes its own understanding; every disagreement is checked against the source. It catches what the first reader is anchored against, like a host's summary recorded as the guest's view.
+5. For conversations, or when you will decide something on it, a second agent reads the source from scratch without seeing the notes and writes its own understanding; every disagreement is checked against the source. It catches what the first reader is anchored against, like a host's summary recorded as the guest's view.
 
 On a 3-hour YouTube course (~41k words), this surfaced what a skim would miss: `$6.41` transcribed as `$641`, a community size stated two different ways, and two "I'll explain later"s that never came.
 

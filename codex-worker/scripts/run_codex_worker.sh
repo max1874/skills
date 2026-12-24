@@ -308,6 +308,7 @@ fi
 set +e
 if [[ "$mode" == start ]]; then
   env CODEX_WORKER_DEPTH=1 "$codex_bin" exec \
+    --no-subagents \
     --strict-config \
     --ignore-user-config \
     -m "$requested_model" \
@@ -344,7 +345,7 @@ set -e
 
 record_session
 
-# Codex offers spawn_agent unconditionally (no feature flag removes it), so count the calls instead.
+# --no-subagents removes spawn_agent and the thread keeps that on resume; count the calls to prove it.
 sid=$(cat "$session_file")
 rollout=""
 [[ -n "$sid" ]] && rollout=$(find "${CODEX_HOME:-$HOME/.codex}/sessions" -name "rollout-*$sid.jsonl" -print -quit 2>/dev/null || true)

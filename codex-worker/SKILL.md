@@ -12,9 +12,9 @@ and GitHub writes, and the review.
 ## Hard Gates
 
 1. A worker never delegates again. The runner refuses when
-   `CODEX_WORKER_DEPTH` is non-zero. Codex 0.166 offers `spawn_agent`
-   with no switch to remove it, so the contract forbids it and the runner
-   prints `sub_agents_spawned`; a non-zero count fails the review.
+   `CODEX_WORKER_DEPTH` is non-zero and starts Codex with `--no-subagents`,
+   which removes `spawn_agent`. It also prints `sub_agents_spawned`; a
+   non-zero count fails the review.
 2. Freeze design first. If writing the work order still needs an architecture
    or scope choice, that work stays in the parent.
 3. One writer per worktree; the runner holds a per-worktree lock. Parallel
