@@ -130,12 +130,11 @@ do not rewrite it, which spends both sides' tokens.
    not evidence.
 2. Bug-free is the precondition: read every changed line, the complete changed
    files and relevant tests, and every coupled reader, writer, and consumer.
-3. For a core-path or nontrivial change, also run
-   `/code-review high <absolute-worktree>` alongside your own read, as the
-   independent reviewer. Always name the level (without one it reuses the last
-   level typed) and never pass `--fix` or `--comment`. Confirm its scope matches
-   the worker's diff, then verify every finding in the code: a confirmed one is
-   handled like your own (step 4); report dropped false positives in one line.
+3. Your own read is the independent review, since another model wrote the code.
+   For a core-path change, suggest the `x-agent-review` skill to the user in one
+   line; it runs only when they ask. Verify every finding it returns in the
+   code: a confirmed one is handled like your own (step 4); report dropped false
+   positives in one line.
 4. Then taste: hold it to the code standard in the user's instructions
    (`AGENTS.md`, `CLAUDE.md`). Accept what meets it as is; edit small shortfalls
    yourself and send larger ones back as a follow-up.
