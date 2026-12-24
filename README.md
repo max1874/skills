@@ -17,6 +17,7 @@ skills is a public collection of agent skills for Claude Code that I use daily a
 | [read-repo](read-repo/SKILL.md) | Reads an unfamiliar repository in full with a coverage ledger, then compares it with your own code |
 | [stt](stt/SKILL.md) | Transcribes audio or video (Chinese first) through a cloud provider (Alibaba Cloud Bailian today) into text, SRT and speaker-labelled JSON, then proofreads it |
 | [diagnose](diagnose/SKILL.md) | A red-loop-first diagnosis method for hard bugs, flaky failures and slowdowns in a running product |
+| [ios-verify](ios-verify/SKILL.md) | Uses an iPhone app in the simulator, control by control, before you are asked to try it on your phone, and reports what it saw and what it did not try |
 | [retro](retro/SKILL.md) | Runs a retrospective of an agent incident from the raw Claude Code or Codex session log, maps it to classic failure patterns, and proposes a structural change instead of another rule |
 | [conjecture](conjecture/SKILL.md) | Only when you call it by name: runs a 10x/100x goal as read-only exploration, independent recomputation by a second model, and a pick by you before anything is built |
 | [codex-worker](codex-worker/SKILL.md) | Dispatches one work order to a Codex CLI worker and reviews every line it returns |
@@ -139,7 +140,7 @@ skills 是一组公开的 Claude Code agent skill，都是我日常在用、在�
 
 ### 全部 skill
 
-除了下面详细介绍的 deep-read 和 handoff，还有 read-repo（完整读一个陌生仓库并留覆盖账本）、stt（把音视频转成文字稿和字幕，带说话人，再校对；现在用阿里云百炼，服务商可以换）、diagnose（先造出能复现的循环再查疑难 bug）、retro（从 Claude Code 或 Codex 的原始会话记录复盘一次 agent 事故，对上经典问题，给出结构改动而不是再加一条规则）、conjecture（只在你点名时运行：把「快 100 倍」这类目标拆成只读探索、另一个模型独立重算、你挑完再做）、codex-worker（把一张工单派给 Codex 并逐行审）、agy-worker（把整件任务交给 Antigravity CLI（agy）在后台做，runner 守住 Antigravity 条款对第三方调用的限制）、x-agent-review（只在你点名时运行：把一次改动同时交给另外两家 coding agent 审查，再由当前 agent 逐条回代码核实）、find-skills（找同类 skill、对标写法、准备分享）、ios-app-name（筛选、查重并占用 App Store 名称，覆盖全部 39 个语言）、ip-design 和 ip-draw（设计原创 IP 形象并持续出图）、render-icon（用代码画 App 图标：写 SVG、截图、自己看自己改，和真实 App 图标并排比、看小尺寸，再导出带深浅两版的 Icon Composer 图标）、mac-uninstall（彻底卸载 macOS app 并审计残留）、study-ui（跨平台 UI 标杆学习闭环：免费海选 → 自动收 AirDrop 录屏并去隐私帧 → 串联 `extract-taste`/`refine-taste` → 组件替换表防回退 → 实跑并排验收）。安装：`npx skills add max1874/skills --skill <名字>`。随工具发布的 skill 在各自仓库里：open-agent-keys、open-browser-use、open-computer-use。
+除了下面详细介绍的 deep-read 和 handoff，还有 read-repo（完整读一个陌生仓库并留覆盖账本）、stt（把音视频转成文字稿和字幕，带说话人，再校对；现在用阿里云百炼，服务商可以换）、diagnose（先造出能复现的循环再查疑难 bug）、ios-verify（叫你上真机之前，先在模拟器里把 iPhone App 的控件逐个用一遍，写清看到什么、哪些没试）、retro（从 Claude Code 或 Codex 的原始会话记录复盘一次 agent 事故，对上经典问题，给出结构改动而不是再加一条规则）、conjecture（只在你点名时运行：把「快 100 倍」这类目标拆成只读探索、另一个模型独立重算、你挑完再做）、codex-worker（把一张工单派给 Codex 并逐行审）、agy-worker（把整件任务交给 Antigravity CLI（agy）在后台做，runner 守住 Antigravity 条款对第三方调用的限制）、x-agent-review（只在你点名时运行：把一次改动同时交给另外两家 coding agent 审查，再由当前 agent 逐条回代码核实）、find-skills（找同类 skill、对标写法、准备分享）、ios-app-name（筛选、查重并占用 App Store 名称，覆盖全部 39 个语言）、ip-design 和 ip-draw（设计原创 IP 形象并持续出图）、render-icon（用代码画 App 图标：写 SVG、截图、自己看自己改，和真实 App 图标并排比、看小尺寸，再导出带深浅两版的 Icon Composer 图标）、mac-uninstall（彻底卸载 macOS app 并审计残留）、study-ui（跨平台 UI 标杆学习闭环：免费海选 → 自动收 AirDrop 录屏并去隐私帧 → 串联 `extract-taste`/`refine-taste` → 组件替换表防回退 → 实跑并排验收）。安装：`npx skills add max1874/skills --skill <名字>`。随工具发布的 skill 在各自仓库里：open-agent-keys、open-browser-use、open-computer-use。
 
 ### handoff：交接时带上「为什么」，不只是「做了什么」
 
