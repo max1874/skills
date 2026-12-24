@@ -1,6 +1,6 @@
 ---
 name: conjecture
-description: Runs a deliberately extreme improvement goal (make it 100x faster, delete half the code, cut failures to 1/100) as a read-only exploration by one model, an independent recomputation of every claim by another, and a pick by the person before anything is built, so a bold target yields verified findings instead of confident fiction. Run only when the user asks for it by name (/conjecture, $conjecture); a request such as "make it 100x faster" without the name is not that. Never start it on your own initiative: when you think it fits and the user has not named it, ask the user first.
+description: Runs a deliberately extreme improvement goal (make it 100x faster, delete half the code, cut failures to 1/100) as a read-only exploration by one model, an independent recomputation of every claim by another, and a pick by the person before anything is built, so a bold target yields verified findings instead of confident fiction. Run only when the user asks for it by name (/conjecture, $conjecture); a request such as "make it 100x faster" without the name is not that. Never start it on your own initiative; when you think it fits and the user has not named it, ask the user first.
 disable-model-invocation: true
 ---
 
