@@ -131,9 +131,9 @@ do not rewrite it, which spends both sides' tokens.
 2. Bug-free is the precondition: read every changed line, the complete changed
    files and relevant tests, and every coupled reader, writer, and consumer.
 3. Your own read is the independent review, since another model wrote the code.
-   For a core-path change, suggest the `x-agent-review` skill to the user in one
-   line; it runs only when they ask. Verify every finding it returns in the
-   code: a confirmed one is handled like your own (step 4); report dropped false
+   Run the `x-agent-review` skill too when the user or their standing
+   instructions ask for it. Verify every finding it returns in the code: a
+   confirmed one is handled like your own (step 4); report dropped false
    positives in one line.
 4. Then taste: hold it to the code standard in the user's instructions
    (`AGENTS.md`, `CLAUDE.md`). Accept what meets it as is; edit small shortfalls

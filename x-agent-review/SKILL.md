@@ -1,6 +1,6 @@
 ---
 name: x-agent-review
-description: "Cross-agent code review, run only when the user asks for it by name (/x-agent-review, $x-agent-review): the agent the user is in sends one change to the other two coding agents (from Claude Code: Codex and agy; from Codex: Claude Code and agy; from agy: Claude Code and Codex), which review it at the same time, each in its own disposable clone of the reviewed state; the host then checks every finding in the code and reports. Never start it on your own initiative: when you are about to use it and the user has not named it, ask the user first."
+description: "Cross-agent code review, run only when the user asks for it by name (/x-agent-review, $x-agent-review) or their standing instructions call for it: the agent the user is in sends one change to the other two coding agents (from Claude Code: Codex and agy; from Codex: Claude Code and agy; from agy: Claude Code and Codex), which review it at the same time, each in its own disposable clone of the reviewed state; the host then checks every finding in the code and reports. Never start it on your own initiative: when neither applies, ask the user first."
 disable-model-invocation: true
 ---
 
@@ -11,8 +11,10 @@ from another family turned up five real defects in a change its author had
 already reviewed (three medium, two low; the author had found one). This
 skill gets those readings without leaving the agent the user is in.
 
-It runs only when the user asks for it by name. `disable-model-invocation`
-keeps Claude Code and agy from loading it, and
+It runs when the user asks for it by name, or when their standing instructions
+(`AGENTS.md`, `CLAUDE.md`) name it for the change at hand; then read this file
+and run the runner. Nothing else starts it: `disable-model-invocation` keeps
+Claude Code and agy from loading it by themselves, and
 `policy.allow_implicit_invocation: false` in `agents/openai.yaml` keeps Codex
 from it.
 

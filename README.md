@@ -21,7 +21,7 @@ skills is a public collection of agent skills for Claude Code that I use daily a
 | [conjecture](conjecture/SKILL.md) | Only when you call it by name: runs a 10x/100x goal as read-only exploration, independent recomputation by a second model, and a pick by you before anything is built |
 | [codex-worker](codex-worker/SKILL.md) | Dispatches one work order to a Codex CLI worker and reviews every line it returns |
 | [agy-worker](agy-worker/SKILL.md) | Hands a whole task to the Antigravity CLI (agy) as a headless subagent, through a runner that stays inside Antigravity's terms for third-party use |
-| [x-agent-review](x-agent-review/SKILL.md) | Run by name only: sends one change to the other two coding agents (Claude Code, Codex, agy), which review it in parallel; the host checks every finding in the code |
+| [x-agent-review](x-agent-review/SKILL.md) | Runs by name or when your standing instructions ask: sends one change to the other two coding agents (Claude Code, Codex, agy), which review it in parallel; the host checks every finding in the code |
 | [ios-app-name](ios-app-name/SKILL.md) | Screens, checks and reserves App Store names across all 39 name locales through the App Store Connect API |
 | [find-skills](find-skills/SKILL.md) | Finds similar skills, benchmarks how a skill is written, and prepares one for sharing |
 | [ip-design](ip-design/SKILL.md) | Designs an original mascot or IP character, from three directions to a full character sheet |
