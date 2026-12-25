@@ -27,7 +27,7 @@ skills is a public collection of agent skills for Claude Code that I use daily a
 | [ip-design](ip-design/SKILL.md) | Designs an original mascot or IP character, from three directions to a full character sheet |
 | [ip-draw](ip-draw/SKILL.md) | Draws new images of a finished IP character that stay on model |
 | [render-icon](render-icon/SKILL.md) | Designs an app icon by drawing it in SVG, judging it beside real App Store icons and at small sizes, and exporting an Icon Composer document with light and dark versions |
-| [verify](verify/SKILL.md) | Uses the running product (iPhone simulator, Mac, web, command line) control by control before you are asked to try it, and reports what it saw and what it did not try |
+| [verify](verify/SKILL.md) | Makes the agent the user: it works the running product (iPhone simulator, Mac, web, command line) one step at a time, looks at every screen itself before you are asked to try it, and reports what it saw and what it did not try |
 | [mac-uninstall](mac-uninstall/SKILL.md) | Fully uninstalls a macOS app and audits the leftovers other uninstallers miss |
 | [study-ui](study-ui/SKILL.md) | Discovers commercial UI benchmarks across platforms, auto-ingests clean captures without PII, drives `extract-taste`/`refine-taste`, and verifies the built product side-by-side |
 
